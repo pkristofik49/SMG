@@ -635,15 +635,23 @@
       }
       function onBoardKey(event) { onKey(event); }
       function onPointerDown(event) {
-        if (overlay.value || !event.isPrimary || event.button !== 0) return;
+        const target = event.target;
+        if (page.value !== 'game' || overlay.value || languageMenuOpen.value || paletteMenuOpen.value ||
+            !event.isPrimary || event.button !== 0 || pointerStart.value ||
+            target.closest('button, a, input, select, textarea, [role="dialog"], .game-guide, .global-controls')) return;
+        if (event.pointerType === 'mouse' && !target.closest('.board')) return;
         pointerStart.value = { x: event.clientX, y: event.clientY, id: event.pointerId };
-        event.currentTarget.setPointerCapture(event.pointerId);
-        event.currentTarget.focus({ preventScroll: true });
+        // Capture the original target so a tap cannot be retargeted to a control.
+        if (event.isTrusted) target.setPointerCapture(event.pointerId);
+        focusBoard();
+      }
+      function onPointerCancel(event) {
+        if (pointerStart.value?.id === event.pointerId) pointerStart.value = null;
       }
       function onPointerUp(event) {
         const start = pointerStart.value;
-        pointerStart.value = null;
         if (!start || start.id !== event.pointerId) return;
+        pointerStart.value = null;
         const dx = event.clientX - start.x, dy = event.clientY - start.y;
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
         move(Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up');
@@ -751,7 +759,7 @@
       function tileClass(value) { return value ? `tile-${Math.min(value, 2048)}` : 'tile-empty'; }
       return { sudokuBestTimes, formatDuration, refreshSudoku, sudokuEffect, boardSize, appVersion, appCommit, palettes, palette, paletteMenuOpen, palettePicker, paletteMenuButton, togglePaletteMenu, setPalette, onPalettePickerBlur, enterOptionsMenu, leaveOptionsMenu, cancelOptionsMenuAnimation, guidePanelTop, enterGuide, leaveGuide, cancelGuidePanelAnimation, toggleGuide, guideLeaveStyle, languageMenuOpen, languagePicker, languageMenuButton, toggleLanguageMenu, onLanguagePickerBlur, shortcutTitle, expanded, expandedBoardSize, playPage, toggleExpanded, isSpeedy, remainingMs, timeBudgetMs, timeLabel, timeFraction, games, activeGame, gameStates, formatTile, guideVisible, soundEnabled, audioAvailable, toggleSound, language, languages, setLanguage, t, plural, page, board, score, best, moves, previous, spawned, animating, motionTiles, merged, motionLayer, overlay, overlayTitle, announcement, hasSavedGame,
         storageAvailable, boardElement, dialogPrimary, pointerStart, format, tileClass, move, undo, newGame,
-        requestNew, continueGame, dismissOverlay, trapDialogFocus, onBoardKey, onPointerDown, onPointerUp };
+        requestNew, continueGame, dismissOverlay, trapDialogFocus, onBoardKey, onPointerDown, onPointerUp, onPointerCancel };
     }
   }).mount('#app');
 })();

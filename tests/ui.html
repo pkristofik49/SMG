@@ -986,6 +986,49 @@
           check(`Sudoku card restores localized record times without overflow in ${code} at ${width}px`, rows.length === 3 && rows.every((row, index) => { const level = ['easy','medium','hard'][index]; return row.querySelector('dt').textContent === win.ArcadeTranslations[code][`sudoku.${level}`] && row.querySelector('dd').textContent === formatRecord(menuBestTimes[level]) && row.querySelector('dd').getBoundingClientRect().right <= row.getBoundingClientRect().right + 1; }) && doc.documentElement.scrollWidth <= win.innerWidth);
         }
       }
+      // Exercise gestures outside the board for every 2048 variant and view.
+      win.location.hash = '#/'; await pause();
+      frame.style.width = '1366px'; frame.style.height = '900px';
+      const swipeEvent = (target, type, x, y, id = 91, pointerType = 'touch') => target.dispatchEvent(new win.PointerEvent(type, { bubbles:true, pointerId:id, pointerType, isPrimary:true, button:0, clientX:x, clientY:y }));
+      for (const [route, saveKey, size] of [['#/2048',keys[0],4], ['#/2048-speedy',speedyKeys[0],4], ['#/2048-extended',keys[6],5]]) {
+        win.localStorage.setItem(saveKey, JSON.stringify({ ...seeded, timerStarted:false, remainingMs:2000, timeBudgetMs:2000, board:Array.from({length:size*size}, (_,i) => i === size+1 ? 2 : 0) }));
+        win.localStorage.removeItem(keys[4]);
+        await reload(); doc = frame.contentDocument;
+        win.location.hash = route; await pause();
+        for (const expandedView of [false,true]) {
+          if (expandedView) { doc.querySelector('.fullscreen-button').click(); await pause(320); }
+          const surface = doc.querySelector('.game-touch-surface');
+          const gestureTarget = expandedView ? doc.querySelector('.play-page') : surface;
+          const boardBounds = doc.querySelector('.board').getBoundingClientRect();
+          const y = boardBounds.top + Math.min(100, boardBounds.height / 2);
+          check(`${route} has full-width touch gutters in ${expandedView ? 'expanded' : 'normal'} view`, (expandedView ? gestureTarget : surface).getBoundingClientRect().width >= doc.documentElement.clientWidth - 1 && win.getComputedStyle(gestureTarget).touchAction === 'pinch-zoom');
+          for (const [x, dx, dy, direction] of [[10,80,0,'right'],[doc.documentElement.clientWidth-10,-80,0,'left'],[10,0,-80,'up'],[doc.documentElement.clientWidth-10,0,80,'down']]) {
+            const before = JSON.parse(win.localStorage.getItem(saveKey)).moves;
+            swipeEvent(gestureTarget,'pointerdown',x,y);
+            swipeEvent(gestureTarget,'pointerup',x+dx,y+dy);
+            await pause(180);
+            check(`${route} accepts ${direction} gutter swipes in ${expandedView ? 'expanded' : 'normal'} view`, JSON.parse(win.localStorage.getItem(saveKey)).moves === before + 1);
+          }
+          const before = JSON.parse(win.localStorage.getItem(saveKey)).moves;
+          for (const target of [doc.querySelector('.new-game-button'),doc.querySelector('.game-guide'),gestureTarget]) {
+            swipeEvent(target,'pointerdown',10,y,92, target === gestureTarget ? 'mouse' : 'touch');
+            swipeEvent(target,'pointerup',90,y,92, target === gestureTarget ? 'mouse' : 'touch');
+          }
+          swipeEvent(gestureTarget,'pointerdown',10,y);
+          swipeEvent(gestureTarget,'pointercancel',10,y);
+          swipeEvent(gestureTarget,'pointerup',90,y);
+          swipeEvent(gestureTarget,'pointerdown',10,y);
+          swipeEvent(gestureTarget,'pointerup',20,y);
+          await pause();
+          check(`${route} ignores controls, help, mouse gutters, cancelled swipes and taps`, JSON.parse(win.localStorage.getItem(saveKey)).moves === before);
+          doc.querySelector('.new-game-button').click(); await pause();
+          swipeEvent(gestureTarget,'pointerdown',10,y); swipeEvent(gestureTarget,'pointerup',90,y); await pause();
+          check(`${route} blocks gutter swipes while confirming a new game`, JSON.parse(win.localStorage.getItem(saveKey)).moves === before);
+          doc.querySelector('.board-overlay .text-button').click(); await pause();
+        }
+        win.location.hash = '#/'; await pause();
+        check(`${route} removes its swipe surface in the menu`, !doc.querySelector('.game-touch-surface'));
+      }
     } catch (error) { failures++; lines.push(`FAIL ${error.stack}`); }
     finally {
       win.location.hash = '#/'; await pause();

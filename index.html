@@ -97,7 +97,8 @@
 
     <sudoku-game v-else-if="page === 'sudoku'" :t="t" :format-tile="formatTile" :language="language" @change="refreshSudoku" @effect="sudokuEffect"></sudoku-game>
 
-    <main v-else ref="playPage" class="play-page" :class="{ 'extended-game': boardSize === 5 }" :style="{ '--board-size': boardSize, '--guide-top': `${guidePanelTop}px`, ...(expanded ? { '--expanded-board-size': `${expandedBoardSize}px` } : {}) }">
+    <div v-else class="game-touch-surface" @pointerdown="onPointerDown" @pointerup="onPointerUp" @pointercancel="onPointerCancel" @lostpointercapture="onPointerCancel">
+    <main ref="playPage" class="play-page" :class="{ 'extended-game': boardSize === 5 }" :style="{ '--board-size': boardSize, '--guide-top': `${guidePanelTop}px`, ...(expanded ? { '--expanded-board-size': `${expandedBoardSize}px` } : {}) }">
       <div class="play-topbar">
         <a class="back-link topbar-button icon-button" href="#/" :aria-label="t('game.back')" :title="t('game.back')"><svg class="back-arrow" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></a>
         <div class="topbar-actions">
@@ -118,7 +119,7 @@
             <p>{{ t('speedy.rules') }}</p>
           </div>
           <div class="board-wrap">
-            <div ref="boardElement" class="board" :class="{ 'board-animating': animating }" role="group" tabindex="0" :aria-label="t('game.board')" @keydown="onBoardKey" @pointerdown="onPointerDown" @pointerup="onPointerUp" @pointercancel="pointerStart = null" @lostpointercapture="pointerStart = null">
+            <div ref="boardElement" class="board" :class="{ 'board-animating': animating }" role="group" tabindex="0" :aria-label="t('game.board')" @keydown="onBoardKey">
               <div v-for="(value, index) in board" :key="index" class="tile" :class="[tileClass(value), { 'tile-new': index === spawned, 'tile-merged': merged.includes(index) }]" :aria-label="t('game.cell', { row: formatTile(Math.floor(index / boardSize) + 1), column: formatTile(index % boardSize + 1), value: value ? format(value) : t('game.empty') })"><span :key="`${index}-${value}`">{{ value ? formatTile(value) : '' }}</span></div>
             </div>
             <div v-if="animating" ref="motionLayer" class="tile-motion-layer" aria-hidden="true">
@@ -140,6 +141,7 @@
       <p class="save-note" role="status">{{ t(storageAvailable ? 'storage.saved' : 'storage.unavailable') }}</p>
       <p class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement }}</p>
     </main>
+    </div>
     <footer><span>SMG</span><span class="footer-version"><bdi>{{ appVersion }}</bdi><template v-if="appCommit"><span class="footer-dot">·</span><bdi class="footer-commit">{{ appCommit }}</bdi></template></span></footer>
   </div>
   <!-- Static bilingual fallback: scripts cannot translate content when JavaScript is disabled. -->
