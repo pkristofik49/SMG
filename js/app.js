@@ -28,7 +28,7 @@
     return legacy;
   }
   createApp({
-    components: { SudokuGame, MahjongGame },
+    components: { SudokuGame, MahjongGame, MahjongArt },
     setup() {
       const appVersion = ArcadeVersion;
       const appCommit = ref('');

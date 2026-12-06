@@ -5,16 +5,36 @@
   const KEY = 'little-arcade.mahjong.v1', SET_KEY = 'little-arcade.mahjong.set';
   const art = {
     props:['type','set','formatTile'],
-    computed: { rank() { return this.type%6+1; }, suit() { return Math.floor(this.type/6); } },
+    computed: {
+      rank() { return this.type%6+1; },
+      suit() { return Math.floor(this.type/6); },
+      numeral() {
+        return [
+          'M17 19H43',
+          'M20 13H40M16 24H44',
+          'M19 10H41M21 19H39M16 28H44',
+          'M15 10H45V29H15ZM25 11V20L21 24M35 11V23H40',
+          'M17 10H43M28 10L24 28M19 18H39V28M15 29H45',
+          'M28 7L32 12M15 16H45M24 21L17 30M36 21L43 30'
+        ][this.rank-1];
+      }
+    },
     template:`<svg class="mahjong-art" viewBox="0 0 60 78" aria-hidden="true" :class="'mahjong-suit-'+suit">
-      <g v-if="set==='classic' && suit===0" fill="none" stroke="currentColor" stroke-width="3"><circle v-for="n in rank" :key="n" :cx="rank===1?30:18+((n-1)%2)*24" :cy="rank===1?31:16+Math.floor((n-1)/2)*17" r="6"/></g>
-      <g v-else-if="set==='classic' && suit===1" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path v-for="n in rank" :key="n" :d="'M'+(rank===1?30:18+((n-1)%2)*24)+' '+(rank===1?20:10+Math.floor((n-1)/2)*19)+'v12'"/></g>
-      <g v-else-if="set==='classic'" fill="currentColor"><text x="30" y="42" text-anchor="middle" font-size="34" font-weight="700">{{formatTile(rank)}}</text><path d="M16 49h28v3H16zm7 6h14v3H23z"/></g>
-      <g v-else-if="set==='symbols'" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><circle v-if="rank===1" cx="30" cy="30" r="17"/><path v-else-if="rank===2" d="M30 10 51 49H9Z"/><path v-else-if="rank===3" d="M12 12h36v36H12Z"/><path v-else-if="rank===4" d="m30 7 22 23-22 23L8 30Z"/><path v-else-if="rank===5" d="m30 7 6 16 17 1-13 11 4 17-14-9-14 9 4-17L7 24l17-1Z"/><path v-else d="M22 9h16v13h13v16H38v13H22V38H9V22h13Z"/><path v-for="n in suit+1" :key="n" :d="'M'+(20+(n-1)*10)+' 58v5'"/></g>
-      <g v-else fill="none" stroke="currentColor" stroke-width="2"><path d="M30 51v12m0-4c-17 0-17-12 0-4m0 1c17 0 17-12 0-4"/><ellipse v-for="n in rank+3" :key="n" cx="30" cy="18" rx="6" ry="13" :transform="'rotate('+n*360/(rank+3)+' 30 31)'"/><circle cx="30" cy="31" :r="4+suit*2" fill="currentColor"/></g>
-      <text x="30" y="74" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">{{formatTile(suit+1)}} · {{formatTile(rank)}}</text>
+      <g v-if="set==='classic' && suit===0">
+        <g v-if="rank===1" class="mahjong-ink-green" fill="none" stroke="currentColor"><circle cx="30" cy="32" r="18" stroke-width="2.5"/><circle cx="30" cy="32" r="13" stroke-width="1.5"/><circle cx="30" cy="32" r="8" stroke-width="3"/><circle cx="30" cy="32" r="3" fill="currentColor"/><circle v-for="n in 8" :key="n" cx="30" cy="17" r="1.5" fill="currentColor" :transform="'rotate('+n*45+' 30 32)'"/></g>
+        <g v-else v-for="n in rank" :key="n" :class="n%3===0?'mahjong-ink-red':n%3===1?'mahjong-ink-blue':'mahjong-ink-green'" :transform="'translate('+(18+((n-1)%2)*24)+' '+(17+Math.floor((n-1)/2)*18)+')'" fill="none" stroke="currentColor"><circle r="7" stroke-width="2"/><circle r="3.8" stroke-width="1.6"/><circle r="1.3" fill="currentColor"/></g>
+      </g>
+      <g v-else-if="set==='classic' && suit===1">
+        <g v-if="rank===1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 49C8 36 15 24 31 27L39 18 45 22 39 27C43 44 31 51 18 50Z" fill="#287c58" stroke="#145a3c" stroke-width="1.5"/><path d="M19 45C18 33 25 29 32 32L29 43Z" fill="#f7edce"/><path d="m17 48-5 9m9-7-2 9M24 34l-2 9m7-8-3 10m8-12-4 11" fill="none" stroke="#244e86" stroke-width="2"/><path d="m44 21 7 3-9 2" fill="#b63034"/><circle cx="40" cy="21" r="1.2" fill="#fff"/><circle cx="40" cy="21" r=".6" fill="#202d3d"/><path d="M13 44 9 36m7 4L12 29m9 8-3-12" stroke="#32734b" stroke-width="2.5"/></g>
+        <g v-else v-for="n in rank" :key="n" :transform="'translate('+(18+((n-1)%2)*24)+' '+(10+Math.floor((n-1)/2)*19)+')'" stroke-linecap="round"><path d="M0 0v13" stroke="#1c6544" stroke-width="5"/><path d="M-1 1v10" stroke="#60a570" stroke-width="1.4"/><path d="M-4 0h8M-4 7h8M-4 14h8" :stroke="n===3?'#ae3338':'#1c6544'" stroke-width="2"/></g>
+      </g>
+      <g v-else-if="set==='classic'" fill="none" stroke-linecap="square" stroke-linejoin="round"><path :d="numeral" stroke="#233e73" stroke-width="2.8"/><path d="M15 38h30m-21-3v7m12-7v7M18 45h24v13H18Zm3 6h18m-9-6v15M15 63h30m-29-3-2 10m31-10 2 10M30 59v10m-9-2 18-2" stroke="#b42c37" stroke-width="2.2"/></g>
+      <g v-else-if="set==='symbols'" fill="currentColor" fill-opacity=".10" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"><circle v-if="rank===1" cx="30" cy="31" r="18"/><path v-else-if="rank===2" d="M30 10 51 49H9Z"/><path v-else-if="rank===3" d="M12 12h36v36H12Z"/><path v-else-if="rank===4" d="m30 7 22 23-22 23L8 30Z"/><path v-else-if="rank===5" d="m30 7 6 16 17 1-13 11 4 17-14-9-14 9 4-17L7 24l17-1Z"/><path v-else d="M22 9h16v13h13v16H38v13H22V38H9V22h13Z"/><circle cx="30" cy="31" r="4" stroke-width="1.5"/><path v-for="n in suit+1" :key="n" :d="'M'+(20+(n-1)*10)+' 58v5'" stroke-width="2"/></g>
+      <g v-else stroke-linejoin="round"><path d="M30 48v16m0-7c-15 0-19-13-3-8Zm1 3c15 0 19-13 3-8Z" fill="#74a37a" stroke="#286747" stroke-width="1.5"/><ellipse v-for="n in rank+3" :key="n" cx="30" cy="20" rx="6" ry="13" :transform="'rotate('+n*360/(rank+3)+' 30 32)'" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.7"/><circle cx="30" cy="32" :r="4+suit*2" fill="#e2b64b" stroke="#987431" stroke-width="1.4"/><circle cx="28" cy="30" r="1.5" fill="#fff2bd"/></g>
+      <text class="mahjong-tile-code" x="30" y="75" text-anchor="middle" font-size="7" font-weight="600" fill="#526358">{{formatTile(suit+1)}} · {{formatTile(rank)}}</text>
     </svg>`
   };
+  root.MahjongArt = art;
   root.MahjongGame = {
     props:['t','formatTile'], emits:['change','effect'], components:{ MahjongArt:art },
     setup(props,{emit}) {

@@ -168,3 +168,14 @@ h1[tabindex="-1"]:focus{outline:none}
 @media(max-width:680px){.mahjong-heading .scores>div{min-width:60px;padding:8px}.mahjong-heading .scores strong{font-size:20px}.mahjong-board{aspect-ratio:1.12}.mahjong-tile{border-radius:4px;box-shadow:1px 2px 0 #7a8b77}.mahjong-preview{gap:3px}.mahjong-preview>span{width:31px;height:54px;font-size:24px}.mahjong-dialog{padding:10px;gap:8px}.mahjong-dialog h2{font-size:20px}.mahjong-dialog p{font-size:12px}.mahjong-dialog .primary-button{padding:10px 14px}}
 @media(prefers-reduced-motion:reduce){.mahjong-tile{transition:none}}
 @media(max-width:680px){.game-card[data-game=mahjong] .sudoku-card-title{font-size:clamp(23px,6.6vw,32px)}}
+
+/* Ivory faces, a bevelled rim and green tile backs echo physical Mahjong pieces. */
+.mahjong-tile{width:11.1%;height:13.6%;border:1px solid #aeb8a1;border-radius:5px;background:linear-gradient(135deg,#fffef7 0%,#fffdf2 55%,#ede8d3 100%);box-shadow:inset 1px 1px 0 #fff,inset -1px -2px 0 #d9d4bb,0 2px 0 #d0c9aa,0 4px 0 #387054,1px 5px 2px #1c3e3a55;color:#226742}
+.mahjong-tile.is-free{background:linear-gradient(135deg,#fffef7 0%,#fffdf2 55%,#ede8d3 100%)}
+.mahjong-tile:disabled{background:linear-gradient(135deg,#f3f2e7,#e7e4d3);filter:saturate(.82) brightness(.97)}
+.mahjong-tile .mahjong-art{width:88%;height:91%;margin:1% auto 0}
+.mahjong-tile.is-selected,.mahjong-tile.is-hinted{background:linear-gradient(135deg,#fff8ce,#f3dfa0);box-shadow:inset 0 0 0 2px #bc8a26,inset 0 0 8px #f4cf67,0 2px 0 #ccb479,0 4px 0 #387054,1px 5px 3px #1c3e3a66}
+.mahjong-ink-green,.mahjong-suit-0{color:#1d704a}.mahjong-ink-red,.mahjong-suit-1{color:#af2f3c}.mahjong-ink-blue,.mahjong-suit-2{color:#254d89}
+.mahjong-preview>span{border:1px solid #aeb8a1;background:linear-gradient(135deg,#fffef7,#eee8d2);box-shadow:inset 1px 1px 0 #fff,inset -1px -2px 0 #d9d4bb,0 2px 0 #d0c9aa,1px 5px 0 #387054,2px 7px 4px #1c3e3a33}
+.mahjong-preview .mahjong-art{width:90%;height:92%}
+@media(max-width:680px){.mahjong-tile{border-radius:3px;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #d9d4bb,0 1px 0 #d0c9aa,0 3px 0 #387054,1px 4px 1px #1c3e3a44}.mahjong-tile.is-selected,.mahjong-tile.is-hinted{box-shadow:inset 0 0 0 2px #bc8a26,0 1px 0 #ccb479,0 3px 0 #387054,1px 4px 1px #1c3e3a55}}
