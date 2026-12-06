@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mahjong tests</title><script src="../js/mahjong.js"></script></head><body><pre id="results">RUNNING</pre><iframe id="preview" src="../index.html" style="width:1366px;height:1100px;border:0" title="Application under test"></iframe><script>
+'use strict';
+const lines=[]; let failures=0;
+const check=(name,ok)=>{lines.push(`${ok?'PASS':'FAIL'} ${name}`); if(!ok) failures++;};
+const pause=(ms=70)=>new Promise(resolve=>setTimeout(resolve,ms));
+const frame=document.getElementById('preview');
+frame.addEventListener('load',async()=>{
+ const win=frame.contentWindow, keys=['little-arcade.mahjong.v1','little-arcade.mahjong.set','little-arcade.language','little-arcade.palette'];
+ const originals=keys.map(key=>win.localStorage.getItem(key));
+ let doc=frame.contentDocument;
+ const reload=async()=>{await new Promise(resolve=>{frame.addEventListener('load',resolve,{once:true});win.location.reload();});await pause();doc=frame.contentDocument;};
+ try {
+  check('Layout has 80 unique tiles across three layers',MahjongRules.layout.length===80&&new Set(MahjongRules.layout.map(t=>t.id)).size===80&&new Set(MahjongRules.layout.map(t=>t.z)).size===3);
+  for(let round=0;round<100;round++){
+   const generated=MahjongRules.generate(),removed=new Set();let legal=true;
+   for(const pair of generated.solution){if(!pair.every(id=>MahjongRules.free(id,removed))||generated.types[pair[0]]!==generated.types[pair[1]])legal=false;pair.forEach(id=>removed.add(id));}
+   check(`Generated deal ${round+1} has a complete legal solution`,legal&&removed.size===80&&MahjongRules.validState({types:generated.types,history:generated.solution,set:'classic'}));
+  }
+  const generated=MahjongRules.generate();
+  check('Covered and horizontally trapped tiles are blocked',!MahjongRules.free(9,new Set())&&!MahjongRules.free(1,new Set()));
+  check('Outer edges and top-layer ends are free',MahjongRules.free(0,new Set())&&MahjongRules.free(72,new Set()));
+  check('Removed tiles cannot be selected again',!MahjongRules.free(0,new Set([0])));
+  check('Corrupted saves and impossible histories are rejected',!MahjongRules.validState({types:generated.types,history:[[9,9]],set:'classic'})&&!MahjongRules.validState({types:[0],history:[],set:'classic'})&&!MahjongRules.validState({types:generated.types,history:[],set:'missing'}));
+  win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify({types:generated.types,history:[],set:'classic'}));await reload();
+  check('Fifth card opens Mahjong',doc.querySelectorAll('.game-card').length===5&&!!doc.querySelector('[data-game="mahjong"]'));
+  doc.querySelector('[data-game="mahjong"]').click();await pause();
+  check('Mahjong renders 80 native SVG tiles and three tile sets',doc.querySelectorAll('.mahjong-tile svg').length===80&&doc.querySelectorAll('.mahjong-set option').length===3);
+  const before=JSON.parse(win.localStorage.getItem(keys[0]));
+  for(const set of ['symbols','garden','classic']){
+   const select=doc.querySelector('.mahjong-set select'); select.value=set;select.dispatchEvent(new win.Event('change',{bubbles:true}));await pause();
+   const saved=JSON.parse(win.localStorage.getItem(keys[0]));
+   check(`${set} set preserves deal and history`,saved.set===set&&JSON.stringify(saved.types)===JSON.stringify(before.types)&&saved.history.length===0);
+  }
+  doc.querySelector('.mahjong-actions button').click();await pause();
+  const hints=[...doc.querySelectorAll('.is-hinted')]; check('Hint highlights an identical free pair',hints.length===2&&hints.every(b=>!b.disabled)&&before.types[Number(hints[0].dataset.tile)]===before.types[Number(hints[1].dataset.tile)]);
+  hints[0].click();hints[1].click();await pause();
+  check('Matching a free pair removes exactly two tiles and persists undo',doc.querySelectorAll('.mahjong-tile').length===78&&JSON.parse(win.localStorage.getItem(keys[0])).history.length===1);
+  await reload();
+  check('Progress and undo survive reload',doc.querySelectorAll('.mahjong-tile').length===78&&!doc.querySelectorAll('.mahjong-actions button')[1].disabled);
+  doc.querySelectorAll('.mahjong-actions button')[1].click();await pause();
+  check('Undo restores removed tiles',doc.querySelectorAll('.mahjong-tile').length===80);
+  const available=[...doc.querySelectorAll('.mahjong-tile:not(:disabled)')];const mismatch=available.find(tile=>generated.types[Number(tile.dataset.tile)]!==generated.types[Number(available[0].dataset.tile)]);
+  if(mismatch){available[0].click();mismatch.click();await pause();check('Mismatching tiles never disappear',doc.querySelectorAll('.mahjong-tile').length===80);}
+  doc.querySelector('.mahjong-page .topbar-actions button').click();await pause();
+  check('Restart requires confirmation and traps focus',!!doc.querySelector('.mahjong-dialog')&&doc.activeElement===doc.querySelector('.mahjong-dialog .primary-button')&&doc.querySelector('.mahjong-board').inert);
+  doc.querySelector('.mahjong-dialog .text-button').click();await pause();check('Cancelling restart preserves the deal',JSON.stringify(JSON.parse(win.localStorage.getItem(keys[0])).types)===JSON.stringify(before.types));
+  for(const code of ['cs','en','de','es','ja','ar']){
+   doc.querySelector(`[data-language="${code}"]`).click();await pause();
+   check(`${code} translates all Mahjong messages`,Object.keys(win.ArcadeTranslations.en).filter(key=>key.startsWith('mahjong.')).every(key=>typeof win.ArcadeTranslations[code][key]==='string'));
+   for(const palette of ['light','dark','green','red','blue']){
+    doc.querySelector(`[data-palette-option="${palette}"]`)?.click();await pause();
+    for(const width of [320,390,768,1366]){
+     frame.style.width=width+'px';await pause();
+     check(`${code} ${palette} Mahjong fits ${width}px`,doc.documentElement.scrollWidth<=win.innerWidth&&doc.querySelector('.mahjong-board').getBoundingClientRect().width>0);
+    }
+   }
+  }
+  win.location.hash='#/';await pause();
+  win.localStorage.setItem(keys[0],JSON.stringify({types:generated.types,history:generated.solution.slice(0,-1),set:'garden'}));await reload();win.location.hash='#/mahjong';await pause();
+  const last=generated.solution[generated.solution.length-1];last.forEach(id=>doc.querySelector(`[data-tile="${id}"]`).click());await pause();
+  check('Clearing every tile shows congratulations and a new-game action',doc.querySelectorAll('.mahjong-tile').length===0&&doc.querySelector('.mahjong-status').textContent===win.ArcadeTranslations[doc.documentElement.lang]['mahjong.won']&&!!doc.querySelector('.mahjong-actions .primary-button'));
+  doc.querySelector('.mahjong-actions .primary-button').click();await pause();doc.querySelector('.mahjong-dialog .primary-button').click();await pause();
+  check('A new game restores 80 tiles and retains the selected art',doc.querySelectorAll('.mahjong-tile').length===80&&doc.querySelector('.mahjong-set select').value==='garden');
+  win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],'{broken');await reload();win.location.hash='#/mahjong';await pause();
+  check('Malformed saved state recovers with a fresh deal',doc.querySelectorAll('.mahjong-tile').length===80);
+  // Find a genuine reachable dead end and verify its recovery controls.
+  let stuck=null;
+  for(let attempt=0;attempt<80&&!stuck;attempt++){
+   const deal=MahjongRules.generate(),removed=new Set(),history=[];
+   while(removed.size<80){const options=MahjongRules.pairs(deal.types,removed);if(!options.length){stuck={types:deal.types,history,set:'symbols'};break;}const pair=options[Math.floor(Math.random()*options.length)];history.push(pair);pair.forEach(id=>removed.add(id));}
+  }
+  check('The rules identify reachable dead ends without declaring victory',!!stuck&&MahjongRules.validState(stuck));
+  if(stuck){win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify(stuck));await reload();win.location.hash='#/mahjong';await pause();check('A blocked game offers undo and a new game',doc.querySelector('.mahjong-status').textContent===win.ArcadeTranslations[doc.documentElement.lang]['mahjong.stuck']&&!doc.querySelectorAll('.mahjong-actions button')[1].disabled&&!!doc.querySelector('.mahjong-actions .primary-button'));}
+  win.location.hash='#/';await pause();
+  for(const width of [320,390,768,1366]){frame.style.width=width+'px';await pause();const card=doc.querySelector('[data-game="mahjong"]'),title=card.querySelector('h3'),arrow=card.querySelector('.card-arrow');check(`Mahjong menu card title fits at ${width}px`,title.scrollWidth<=title.clientWidth+1&&arrow.getBoundingClientRect().right<=card.getBoundingClientRect().right&&doc.documentElement.scrollWidth<=win.innerWidth);}
+ }catch(error){failures++;lines.push('FAIL '+error.stack);}
+ finally{win.location.hash='#/';await pause();keys.forEach((key,i)=>originals[i]===null?win.localStorage.removeItem(key):win.localStorage.setItem(key,originals[i]));document.getElementById('results').textContent=lines.join('\n')+'\nFailures: '+failures;}
+},{once:true});
+</script></body></html>

@@ -36,7 +36,7 @@
       check('Manifest includes regular and maskable installation icons', manifest.icons.some(icon => icon.sizes === '192x192') && manifest.icons.some(icon => icon.sizes === '512x512' && icon.purpose === 'maskable'));
       const cache = await caches.open(`${prefix}v1`);
       const resources = await cache.keys();
-      check('The entire application shell is precached', resources.length === 20 && (await cache.match(new URL('js/app.js', root)))?.ok && (await cache.match(new URL('js/version.js', root)))?.ok);
+      check('The entire application shell is precached', resources.length === 22 && (await cache.match(new URL('js/app.js', root)))?.ok && (await cache.match(new URL('js/version.js', root)))?.ok);
       const unrelated = 'pwa-test-unrelated'; await caches.open(unrelated);
       const keys = ['little-arcade.2048.v1', 'little-arcade.2048-speedy.v1'];
       const initial = keys.map(key => frame.contentWindow.localStorage.getItem(key));
@@ -73,6 +73,14 @@
       frame.contentDocument.querySelectorAll('.direction-pad button')[extendedDirection].click();
       await until(() => JSON.parse(frame.contentWindow.localStorage.getItem(extendedSaveKey)).moves === extendedBefore.moves + 1);
       check('Extended saves valid 25-cell moves offline', JSON.parse(frame.contentWindow.localStorage.getItem(extendedSaveKey)).board.length === 25);
+      await loadApp('./?mahjong-offline=1#/mahjong');
+      await until(() => frame.contentDocument.querySelectorAll('.mahjong-tile').length === 80);
+      check('Mahjong and all three tile sets are available offline', frame.contentDocument.querySelectorAll('.mahjong-set option').length === 3 && !!frame.contentWindow.MahjongRules);
+      const mahjongButtons = frame.contentDocument.querySelectorAll('.mahjong-actions button');
+      mahjongButtons[0].click(); await pause();
+      const highlighted = [...frame.contentDocument.querySelectorAll('.is-hinted')];
+      highlighted.forEach(button => button.click()); await pause();
+      check('Mahjong matching persists progress offline', frame.contentDocument.querySelectorAll('.mahjong-tile').length === 78 && JSON.parse(frame.contentWindow.localStorage.getItem('little-arcade.mahjong.v1')).history.length === 1);
       await loadApp('./?sudoku-offline=1#/sudoku');
       await until(() => frame.contentDocument.querySelectorAll('.sudoku-cell').length === 81);
       const sudokuKey = 'little-arcade.sudoku.v1';

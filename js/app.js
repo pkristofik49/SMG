@@ -13,7 +13,8 @@
     { id: 'classic', size: 4, hash: '#/2048', saveKey: SAVE_KEY, bestKey: BEST_KEY },
     { id: 'speedy', size: 4, hash: '#/2048-speedy', saveKey: 'little-arcade.2048-speedy.v1', bestKey: 'little-arcade.2048-speedy.best' },
     { id: 'extended', size: 5, hash: '#/2048-extended', saveKey: 'little-arcade.2048-extended.v1', bestKey: 'little-arcade.2048-extended.best' },
-    { id: 'sudoku', size: 9, hash: '#/sudoku', saveKey: 'little-arcade.sudoku.v1', bestKey: 'little-arcade.sudoku.completed' }
+    { id: 'sudoku', size: 9, hash: '#/sudoku', saveKey: 'little-arcade.sudoku.v1', bestKey: 'little-arcade.sudoku.completed' },
+    { id: 'mahjong', hash: '#/mahjong', saveKey: 'little-arcade.mahjong.v1' }
   ];
   const routeGame = () => GAMES.find(game => game.hash === location.hash);
   const translations = ArcadeTranslations;
@@ -27,7 +28,7 @@
     return legacy;
   }
   createApp({
-    components: { SudokuGame },
+    components: { SudokuGame, MahjongGame },
     setup() {
       const appVersion = ArcadeVersion;
       const appCommit = ref('');
@@ -40,12 +41,12 @@
           if (metadata.version === appVersion && /^[0-9a-f]{40}$/.test(metadata.commit)) appCommit.value = metadata.commit.slice(0, 7);
         } catch { /* Keep the version visible when deployment metadata is unavailable. */ }
       }
-      const page = ref(routeGame()?.id === 'sudoku' ? 'sudoku' : routeGame() ? 'game' : 'menu');
+      const page = ref(['sudoku','mahjong'].includes(routeGame()?.id) ? routeGame().id : routeGame() ? 'game' : 'menu');
       const games = GAMES;
       const activeGame = ref(routeGame()?.id || 'classic');
       const currentGame = computed(() => games.find(game => game.id === activeGame.value));
       const isSpeedy = computed(() => activeGame.value === 'speedy');
-      const boardSize = computed(() => currentGame.value.size);
+      const boardSize = computed(() => currentGame.value.size || 4);
       const speedyClock = createSpeedyClock();
       const remainingMs = ref(2000), timeBudgetMs = ref(2000);
       const timerStarted = ref(false);
@@ -191,7 +192,7 @@
       watch([language, page, activeGame], () => {
         document.documentElement.lang = language.value;
         document.documentElement.dir = languages.find(option => option.code === language.value).direction || 'ltr';
-        document.title = page.value === 'sudoku' ? t('meta.gameTitle', { game: 'Sudoku' }) : page.value === 'game' ? t('meta.gameTitle', {
+        document.title = page.value === 'mahjong' ? t('meta.gameTitle', { game: 'Mahjong' }) : page.value === 'sudoku' ? t('meta.gameTitle', { game: 'Sudoku' }) : page.value === 'game' ? t('meta.gameTitle', {
           game: `${formatTile(2048)} ${t(`game.variant.${activeGame.value}`)}`
         }) : t('meta.menuTitle');
         document.querySelector('meta[name="description"]').content = t('meta.description');
@@ -442,10 +443,17 @@
         try { state = JSON.parse(localStorage.getItem('little-arcade.sudoku.v1')); completed = Number(localStorage.getItem('little-arcade.sudoku.completed')) || 0; } catch {}
         gameStates.value.sudoku = SudokuRules.validState(state) ? { score: state.values.filter(Boolean).length, best: completed, moves: state.values.filter((value, index) => value && !state.puzzle[index]).length } : { score: 0, best: completed, moves: 0 };
       }
+      function refreshMahjong(summary) {
+        if (summary) { gameStates.value.mahjong = summary; return; }
+        let saved;
+        try { saved = JSON.parse(localStorage.getItem('little-arcade.mahjong.v1')); } catch {}
+        const count = MahjongRules.validState(saved) ? saved.history.length : 0;
+        gameStates.value.mahjong = { score:count, remaining:MahjongRules.layout.length-count*2, moves:count === MahjongRules.layout.length/2 ? 0 : count };
+      }
       function sudokuEffect(effect) { sound[effect]?.(); }
       function activateGame(id) {
         activeGame.value = id;
-        if (id === 'sudoku') return;
+        if (id === 'sudoku' || id === 'mahjong') return;
         const state = gameStates.value[id];
         best.value = state.best;
         previous.value = state.previous;
@@ -666,10 +674,10 @@
         const selectedGame = routeGame();
         rememberGameView();
         viewReady = false;
-        page.value = selectedGame?.id === 'sudoku' ? 'sudoku' : selectedGame ? 'game' : 'menu';
-        if (!selectedGame || selectedGame.id === 'sudoku') expanded.value = false;
+        page.value = ['sudoku','mahjong'].includes(selectedGame?.id) ? selectedGame.id : selectedGame ? 'game' : 'menu';
+        if (!selectedGame || ['sudoku','mahjong'].includes(selectedGame.id)) expanded.value = false;
         if (selectedGame && selectedGame.id !== activeGame.value) activateGame(selectedGame.id);
-        if (selectedGame && selectedGame.id !== 'sudoku') {
+        if (selectedGame && !['sudoku','mahjong'].includes(selectedGame.id)) {
           const view = gameViews[selectedGame.id];
           expanded.value = view?.expanded ?? false;
           guideVisible.value = view?.guideVisible ?? true;
@@ -691,6 +699,7 @@
         loadCommitId();
         for (const game of games) {
           if (game.id === 'sudoku') { refreshSudoku(); continue; }
+          if (game.id === 'mahjong') { refreshMahjong(); continue; }
           let saved = null, record = 0;
           try {
             const storedBest = Number(game.id === 'classic' ? readStored(game.bestKey, translations.legacyStorageKeys.best) : localStorage.getItem(game.bestKey));
@@ -757,7 +766,7 @@
         window.removeEventListener('hashchange', navigate); window.removeEventListener('keydown', onKey);
       });
       function tileClass(value) { return value ? `tile-${Math.min(value, 2048)}` : 'tile-empty'; }
-      return { sudokuBestTimes, formatDuration, refreshSudoku, sudokuEffect, boardSize, appVersion, appCommit, palettes, palette, paletteMenuOpen, palettePicker, paletteMenuButton, togglePaletteMenu, setPalette, onPalettePickerBlur, enterOptionsMenu, leaveOptionsMenu, cancelOptionsMenuAnimation, guidePanelTop, enterGuide, leaveGuide, cancelGuidePanelAnimation, toggleGuide, guideLeaveStyle, languageMenuOpen, languagePicker, languageMenuButton, toggleLanguageMenu, onLanguagePickerBlur, shortcutTitle, expanded, expandedBoardSize, playPage, toggleExpanded, isSpeedy, remainingMs, timeBudgetMs, timeLabel, timeFraction, games, activeGame, gameStates, formatTile, guideVisible, soundEnabled, audioAvailable, toggleSound, language, languages, setLanguage, t, plural, page, board, score, best, moves, previous, spawned, animating, motionTiles, merged, motionLayer, overlay, overlayTitle, announcement, hasSavedGame,
+      return { refreshMahjong, sudokuBestTimes, formatDuration, refreshSudoku, sudokuEffect, boardSize, appVersion, appCommit, palettes, palette, paletteMenuOpen, palettePicker, paletteMenuButton, togglePaletteMenu, setPalette, onPalettePickerBlur, enterOptionsMenu, leaveOptionsMenu, cancelOptionsMenuAnimation, guidePanelTop, enterGuide, leaveGuide, cancelGuidePanelAnimation, toggleGuide, guideLeaveStyle, languageMenuOpen, languagePicker, languageMenuButton, toggleLanguageMenu, onLanguagePickerBlur, shortcutTitle, expanded, expandedBoardSize, playPage, toggleExpanded, isSpeedy, remainingMs, timeBudgetMs, timeLabel, timeFraction, games, activeGame, gameStates, formatTile, guideVisible, soundEnabled, audioAvailable, toggleSound, language, languages, setLanguage, t, plural, page, board, score, best, moves, previous, spawned, animating, motionTiles, merged, motionLayer, overlay, overlayTitle, announcement, hasSavedGame,
         storageAvailable, boardElement, dialogPrimary, pointerStart, format, tileClass, move, undo, newGame,
         requestNew, continueGame, dismissOverlay, trapDialogFocus, onBoardKey, onPointerDown, onPointerUp, onPointerCancel };
     }

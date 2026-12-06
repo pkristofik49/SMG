@@ -68,7 +68,7 @@
       'menu.intro': 'Pár minut pro sebe, jeden dobrý tah a radost z malé výhry.',
       'menu.invitation': 'Vyberte si hru a pojďte na to.',
       'menu.collection': 'Vyberte si svou výzvu',
-      'menu.count': '04 hry · další na cestě',
+      'menu.count': '05 her · další na cestě',
       'card.caption': 'MALÉ TAHY. VELKÁ ČÍSLA.',
       'card.category': 'LOGICKÁ HRA',
       'card.duration': 'Na pár minut i hodin',
@@ -210,7 +210,7 @@
       'menu.intro': 'A moment to yourself, one good move and the joy of a small win.',
       'menu.invitation': 'Pick a game and give it a go.',
       'menu.collection': 'Choose your challenge',
-      'menu.count': '04 games · more on the way',
+      'menu.count': '05 games · more on the way',
       'card.caption': 'SMALL MOVES. BIG NUMBERS.',
       'card.category': 'PUZZLE GAME',
       'card.duration': 'For a few minutes or a few hours',
@@ -352,7 +352,7 @@
       'menu.intro': 'Ein Moment für dich, ein guter Zug und die Freude über einen kleinen Erfolg.',
       'menu.invitation': 'Such dir ein Spiel aus und leg los.',
       'menu.collection': 'Wähle deine Herausforderung',
-      'menu.count': '04 Spiele · weitere folgen',
+      'menu.count': '05 Spiele · weitere folgen',
       'card.caption': 'KLEINE ZÜGE. GROSSE ZAHLEN.',
       'card.category': 'DENKSPIEL',
       'card.duration': 'Für ein paar Minuten oder Stunden',
@@ -494,7 +494,7 @@
       'menu.intro': 'Un momento para ti, una buena jugada y la alegría de una pequeña victoria.',
       'menu.invitation': 'Elige un juego y empieza.',
       'menu.collection': 'Elige tu reto',
-      'menu.count': '04 juegos · pronto habrá más',
+      'menu.count': '05 juegos · pronto habrá más',
       'card.caption': 'PEQUEÑOS MOVIMIENTOS. GRANDES NÚMEROS.',
       'card.category': 'JUEGO DE LÓGICA',
       'card.duration': 'Para unos minutos o unas horas',
@@ -636,7 +636,7 @@
       'menu.intro': '自分だけの時間に、いい一手と小さな勝利の喜びを。',
       'menu.invitation': '好きなゲームを選んで、さあ始めよう。',
       'menu.collection': '挑戦するゲームを選ぼう',
-      'menu.count': 'ゲームは4つ · 今後も追加予定',
+      'menu.count': 'ゲームは5つ · 今後も追加予定',
       'card.caption': '小さな一手。大きな数字。',
       'card.category': 'パズルゲーム',
       'card.duration': '数分でも、じっくりでも',
@@ -778,7 +778,7 @@
       'menu.intro': 'لحظة لنفسك، وحركة موفقة، وفرحة بانتصار صغير.',
       'menu.invitation': 'اختر لعبة وابدأ الآن.',
       'menu.collection': 'اختر تحدّيك',
-      'menu.count': '٤ ألعاب · والمزيد قريبًا',
+      'menu.count': '٥ ألعاب · والمزيد قريبًا',
       'card.caption': 'حركات صغيرة. أرقام كبيرة.',
       'card.category': 'لعبة ألغاز',
       'card.duration': 'لبضع دقائق أو لساعات',
@@ -876,3 +876,16 @@
     }
   };
 })(globalThis);
+
+/* Mahjong copy follows the same locale and placeholder conventions. */
+(function () {
+  const additions = {
+"cs":{"mahjong.description":"Pohodový Mahjong solitér","mahjong.goal":"Najděte stejné volné kameny a odkryjte další.","mahjong.remaining":"Zbývá kamenů","mahjong.matched":"Odebrané páry","mahjong.pairs":"Volné páry","mahjong.set":"Sada kamenů","mahjong.set.classic":"Klasické značky","mahjong.set.symbols":"Geometrické symboly","mahjong.set.garden":"Květiny","mahjong.board":"Herní plocha Mahjong","mahjong.tile":"Kámen {value}","mahjong.restartTitle":"Začít znovu?","mahjong.restartText":"Rozehraná partie bude nahrazena novou.","mahjong.choose":"Vyberte dva stejné volné kameny.","mahjong.blocked":"Tento kámen ještě není volný.","mahjong.mismatch":"Tyto kameny nejsou stejné. Vyberte partnera označeného kamene.","mahjong.hint":"Najít pár","mahjong.hintMessage":"Zvýrazněné kameny tvoří volný pár.","mahjong.won":"Gratulujeme! Odstranili jste všechny kameny. Můžete začít novou hru.","mahjong.stuck":"Žádný volný pár. Vraťte tah nebo začněte novou hru.","mahjong.helpTitle":"Jak hrát Mahjong","mahjong.rules":"Odstraňujte dvojice stejných kamenů. Kámen je volný, pokud na něm neleží jiný a má volnou alespoň levou nebo pravou stranu. Nová partie má 80 kamenů ve třech vrstvách a existuje cesta k jejímu vyřešení. Nevhodné párování může další postup zablokovat; pomůže vrácení tahu.","mahjong.setHelp":"Sadu můžete kdykoli změnit bez ztráty postupu. Dvě čísla na kameni označují rodinu a hodnotu; shodný pár má obě stejná. Tab přesouvá výběr mezi volnými kameny, Enter nebo mezerník vybírá. N otevře novou hru (další N nebo Enter potvrdí, Escape či Backspace zruší), H přepíná nápovědu."},
+"en":{"mahjong.description":"Relaxing Mahjong Solitaire","mahjong.goal":"Match identical free tiles to uncover more.","mahjong.remaining":"Tiles left","mahjong.matched":"Pairs removed","mahjong.pairs":"Free pairs","mahjong.set":"Tile set","mahjong.set.classic":"Classic signs","mahjong.set.symbols":"Geometric symbols","mahjong.set.garden":"Flowers","mahjong.board":"Mahjong board","mahjong.tile":"Tile {value}","mahjong.restartTitle":"Start again?","mahjong.restartText":"A new game will replace your current progress.","mahjong.choose":"Select two identical free tiles.","mahjong.blocked":"This tile is not free yet.","mahjong.mismatch":"These tiles differ. Find a match for the selected tile.","mahjong.hint":"Find a pair","mahjong.hintMessage":"The highlighted tiles form a free pair.","mahjong.won":"Congratulations! You cleared every tile. You can start a new game.","mahjong.stuck":"No free pair. Undo a move or start a new game.","mahjong.helpTitle":"How to play Mahjong","mahjong.rules":"Remove pairs of identical tiles. A tile is free when no tile covers it and at least its left or right side is open. Each new game has 80 tiles in three layers and a complete solution exists. Some pairing choices can block progress; undo a move to try another path.","mahjong.setHelp":"Change the tile set at any time without losing progress. The two numbers on each tile identify its family and value; both must match. Tab moves between free tiles; Enter or Space selects. N opens a new game (N again or Enter confirms, Escape or Backspace cancels); H toggles help."},
+"de":{"mahjong.description":"Entspanntes Mahjong-Solitär","mahjong.goal":"Gleiche freie Steine paarweise entfernen.","mahjong.remaining":"Übrige Steine","mahjong.matched":"Entfernte Paare","mahjong.pairs":"Freie Paare","mahjong.set":"Steinsatz","mahjong.set.classic":"Klassische Zeichen","mahjong.set.symbols":"Geometrische Symbole","mahjong.set.garden":"Blumen","mahjong.board":"Mahjong-Spielfeld","mahjong.tile":"Stein {value}","mahjong.restartTitle":"Neu beginnen?","mahjong.restartText":"Eine neue Partie ersetzt den aktuellen Spielstand.","mahjong.choose":"Wähle zwei gleiche freie Steine.","mahjong.blocked":"Dieser Stein ist noch nicht frei.","mahjong.mismatch":"Diese Steine sind verschieden. Suche den Partner des markierten Steins.","mahjong.hint":"Paar finden","mahjong.hintMessage":"Die markierten Steine bilden ein freies Paar.","mahjong.won":"Glückwunsch! Alle Steine sind entfernt. Du kannst neu beginnen.","mahjong.stuck":"Kein freies Paar. Mache einen Zug rückgängig oder beginne neu.","mahjong.helpTitle":"Mahjong spielen","mahjong.rules":"Entferne Paare gleicher Steine. Ein Stein ist frei, wenn kein anderer auf ihm liegt und mindestens seine linke oder rechte Seite frei ist. Jede neue Partie hat 80 Steine in drei Ebenen und ist lösbar. Ungünstige Paare können den Weg blockieren; mache dann einen Zug rückgängig.","mahjong.setHelp":"Der Steinsatz lässt sich ohne Verlust des Spielstands wechseln. Die zwei Zahlen stehen für Familie und Wert; beide müssen übereinstimmen. Tab wechselt zwischen freien Steinen, Enter oder Leertaste wählt aus. N öffnet eine neue Partie (erneut N oder Enter bestätigt, Escape oder Rücktaste bricht ab), H schaltet die Hilfe um."},
+"es":{"mahjong.description":"Un relajante solitario Mahjong","mahjong.goal":"Empareja fichas libres idénticas para descubrir más.","mahjong.remaining":"Fichas restantes","mahjong.matched":"Parejas retiradas","mahjong.pairs":"Parejas libres","mahjong.set":"Juego de fichas","mahjong.set.classic":"Signos clásicos","mahjong.set.symbols":"Símbolos geométricos","mahjong.set.garden":"Flores","mahjong.board":"Tablero de Mahjong","mahjong.tile":"Ficha {value}","mahjong.restartTitle":"¿Empezar de nuevo?","mahjong.restartText":"Una partida nueva sustituirá tu progreso actual.","mahjong.choose":"Elige dos fichas libres idénticas.","mahjong.blocked":"Esta ficha aún no está libre.","mahjong.mismatch":"Estas fichas son distintas. Busca la pareja de la ficha seleccionada.","mahjong.hint":"Buscar pareja","mahjong.hintMessage":"Las fichas resaltadas forman una pareja libre.","mahjong.won":"¡Enhorabuena! Has retirado todas las fichas. Puedes empezar otra partida.","mahjong.stuck":"No hay parejas libres. Deshaz un movimiento o empieza otra partida.","mahjong.helpTitle":"Cómo jugar al Mahjong","mahjong.rules":"Retira parejas de fichas idénticas. Una ficha está libre si ninguna otra la cubre y tiene libre al menos el lado izquierdo o derecho. Cada partida nueva tiene 80 fichas en tres capas y una solución completa. Algunas elecciones pueden bloquear el avance; deshaz un movimiento para probar otro camino.","mahjong.setHelp":"Puedes cambiar el diseño sin perder el progreso. Los dos números indican la familia y el valor; ambos deben coincidir. Tab recorre las fichas libres; Enter o Espacio selecciona. N abre una nueva partida (N de nuevo o Enter confirma, Escape o Retroceso cancela); H muestra u oculta la ayuda."},
+"ja":{"mahjong.description":"のんびり楽しむ麻雀ソリティア","mahjong.goal":"同じ絵柄の取れる牌をペアで取り除きます。","mahjong.remaining":"残りの牌","mahjong.matched":"取ったペア","mahjong.pairs":"取れるペア","mahjong.set":"牌のデザイン","mahjong.set.classic":"クラシック","mahjong.set.symbols":"幾何学模様","mahjong.set.garden":"花","mahjong.board":"麻雀ソリティアの盤面","mahjong.tile":"牌 {value}","mahjong.restartTitle":"最初から始めますか？","mahjong.restartText":"現在の進行状況が新しいゲームに置き換わります。","mahjong.choose":"同じ絵柄の取れる牌を2枚選んでください。","mahjong.blocked":"この牌はまだ取れません。","mahjong.mismatch":"絵柄が違います。選択した牌と同じ牌を探してください。","mahjong.hint":"ペアを探す","mahjong.hintMessage":"光っている牌が取れるペアです。","mahjong.won":"おめでとうございます！すべての牌を取り除きました。新しいゲームを始められます。","mahjong.stuck":"取れるペアがありません。手を戻すか、新しいゲームを始めてください。","mahjong.helpTitle":"遊び方","mahjong.rules":"同じ絵柄の牌を2枚ずつ取り除きます。上に牌がなく、左右どちらかが空いている牌を取れます。新しいゲームは3段の80枚で、すべて取り除ける手順があります。選ぶペアによっては進めなくなるため、手を戻して別の組み合わせを試してください。","mahjong.setHelp":"デザインは途中でも進行状況を失わずに変更できます。牌の2つの数字は種類と値です。両方が一致する牌を組み合わせます。Tabで取れる牌に移動し、Enterかスペースで選びます。Nで新しいゲームを開き、もう一度NかEnterで確定、EscapeかBackspaceで取り消します。Hでヘルプを切り替えます。"},
+"ar":{"mahjong.description":"سوليتير ماهجونغ للاسترخاء","mahjong.goal":"طابق القطع الحرة المتشابهة لكشف المزيد.","mahjong.remaining":"القطع المتبقية","mahjong.matched":"الأزواج المزالة","mahjong.pairs":"الأزواج الحرة","mahjong.set":"تصميم القطع","mahjong.set.classic":"رموز كلاسيكية","mahjong.set.symbols":"أشكال هندسية","mahjong.set.garden":"زهور","mahjong.board":"لوحة ماهجونغ","mahjong.tile":"قطعة {value}","mahjong.restartTitle":"البدء من جديد؟","mahjong.restartText":"ستحل لعبة جديدة محل تقدمك الحالي.","mahjong.choose":"اختر قطعتين حرتين متطابقتين.","mahjong.blocked":"هذه القطعة ليست حرة بعد.","mahjong.mismatch":"القطعتان مختلفتان. ابحث عن قطعة تطابق القطعة المحددة.","mahjong.hint":"العثور على زوج","mahjong.hintMessage":"القطعتان المميزتان تشكلان زوجًا حرًا.","mahjong.won":"تهانينا! أزلت جميع القطع. يمكنك بدء لعبة جديدة.","mahjong.stuck":"لا يوجد زوج حر. تراجع عن حركة أو ابدأ لعبة جديدة.","mahjong.helpTitle":"طريقة لعب ماهجونغ","mahjong.rules":"أزل أزواج القطع المتطابقة. تكون القطعة حرة إذا لم تغطها قطعة أخرى وكان جانبها الأيسر أو الأيمن مفتوحًا. تبدأ كل لعبة بـ80 قطعة في ثلاث طبقات ولها حل كامل. قد تمنع بعض الاختيارات إكمال اللعبة؛ تراجع عن حركة لتجربة مسار آخر.","mahjong.setHelp":"يمكن تغيير التصميم في أي وقت دون فقدان التقدم. الرقمان على القطعة يحددان العائلة والقيمة، ويجب أن يتطابقا معًا. تنقل بمفتاح Tab بين القطع الحرة واختر باستخدام Enter أو المسافة. يفتح N لعبة جديدة (N مرة أخرى أو Enter للتأكيد، Escape أو Backspace للإلغاء)، ويبدل H المساعدة."}
+};
+  for (const [language, entries] of Object.entries(additions)) Object.assign(ArcadeTranslations[language], entries);
+})();
