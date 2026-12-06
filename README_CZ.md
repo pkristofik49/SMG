@@ -110,3 +110,5 @@ Pátá karta otevírá #/mahjong: 80 kamenů ve třech vrstvách, generovaných 
 Pravidla a SVG/Vue vykreslování jsou v js/mahjong.js a js/mahjong-app.js. Stránka tests/mahjong.html ověřuje řešitelnost rozložení, párování, vracení tahů, validaci uložených dat, výhru, zablokovanou hru, sady a responzivní zobrazení. Společné testy rozhraní a PWA také kontrolují pátou kartu menu a offline Mahjong.
 
 Kameny Mahjongu mají slonovinový líc se zkosenou hranou, zelenou spodní vrstvu a odstupňované stíny. Klasická sada obsahuje soustředné kruhy, článkované bambusy (ptáka pro první hodnotu) a vektorově kreslené číslice a znaky v čínském stylu. Symboly i Květiny mají stejnou plastickou úpravu kamenů. Náhled v hlavním menu používá stejnou SVG kresbu; všechny obrázky jsou místní a dostupné offline.
+
+Líc kamenů je vyšší než širší. Oddělené čelní a boční plochy odhalují tělo o tloušťce 7–13 px místo pouhého tenkého stínu; vyšší vrstvy jsou posunuté nahoru a doleva, aby byly vidět hrany stohovaných kamenů. Sady i pravidla párování zůstávají stejné.

@@ -169,13 +169,20 @@ h1[tabindex="-1"]:focus{outline:none}
 @media(prefers-reduced-motion:reduce){.mahjong-tile{transition:none}}
 @media(max-width:680px){.game-card[data-game=mahjong] .sudoku-card-title{font-size:clamp(23px,6.6vw,32px)}}
 
-/* Ivory faces, a bevelled rim and green tile backs echo physical Mahjong pieces. */
-.mahjong-tile{width:11.1%;height:13.6%;border:1px solid #aeb8a1;border-radius:5px;background:linear-gradient(135deg,#fffef7 0%,#fffdf2 55%,#ede8d3 100%);box-shadow:inset 1px 1px 0 #fff,inset -1px -2px 0 #d9d4bb,0 2px 0 #d0c9aa,0 4px 0 #387054,1px 5px 2px #1c3e3a55;color:#226742}
-.mahjong-tile.is-free{background:linear-gradient(135deg,#fffef7 0%,#fffdf2 55%,#ede8d3 100%)}
-.mahjong-tile:disabled{background:linear-gradient(135deg,#f3f2e7,#e7e4d3);filter:saturate(.82) brightness(.97)}
-.mahjong-tile .mahjong-art{width:88%;height:91%;margin:1% auto 0}
-.mahjong-tile.is-selected,.mahjong-tile.is-hinted{background:linear-gradient(135deg,#fff8ce,#f3dfa0);box-shadow:inset 0 0 0 2px #bc8a26,inset 0 0 8px #f4cf67,0 2px 0 #ccb479,0 4px 0 #387054,1px 5px 3px #1c3e3a66}
+/* Draw a raised ivory face over a solid, visibly thick green-backed tile body. */
+.mahjong-page{max-width:760px}
+.mahjong-board{aspect-ratio:.98}
+.mahjong-tile,.mahjong-preview>span{--tile-side:clamp(3px,.6vw,6px);--tile-depth:clamp(7px,1.2vw,13px);border:0;border-radius:5px;background:linear-gradient(to bottom,#d5cfb6 0%,#d5cfb6 65%,#43815b 66%,#1d5339 100%);box-shadow:1px 2px 0 #1b4934,3px 5px 5px #183e3340;isolation:isolate}
+.mahjong-tile{width:10.9%;height:14.6%;padding:0;color:#226742}
+.mahjong-tile::before,.mahjong-preview>span::before{content:"";position:absolute;inset:0 var(--tile-side) var(--tile-depth) 0;z-index:0;border:1px solid #b5b39a;border-radius:5px;background:linear-gradient(130deg,#fffffa 0%,#fffdf0 60%,#eee7cd 100%);box-shadow:inset 1px 1px 0 #fff,inset -1px -2px 0 #d9d2b7;pointer-events:none}
+.mahjong-tile::after,.mahjong-preview>span::after{content:"";position:absolute;top:3px;right:0;bottom:2px;width:var(--tile-side);z-index:0;border-radius:0 3px 3px 0;background:linear-gradient(to bottom,#bcb69a 0%,#c9c1a4 64%,#225b3e 65%,#18452f 100%);clip-path:polygon(0 0,100% 4px,100% 100%,0 calc(100% - 4px));pointer-events:none}
+.mahjong-tile.is-free{background:linear-gradient(to bottom,#ded7bc 0%,#ded7bc 65%,#43815b 66%,#1d5339 100%)}
+.mahjong-tile:disabled{background:linear-gradient(to bottom,#c6c1ac 0%,#c6c1ac 65%,#3b7150 66%,#214d37 100%);filter:saturate(.88) brightness(.97)}
+.mahjong-tile:disabled::before{background:linear-gradient(130deg,#f5f4e9,#e7e2ce)}
+.mahjong-tile .mahjong-art,.mahjong-preview .mahjong-art{position:absolute;z-index:1;top:1px;left:1px;width:calc(100% - var(--tile-side) - 2px);height:calc(100% - var(--tile-depth) - 2px);margin:0}
+.mahjong-tile.is-selected,.mahjong-tile.is-hinted{background:linear-gradient(to bottom,#cabb8c 0%,#cabb8c 65%,#43815b 66%,#1d5339 100%);box-shadow:1px 2px 0 #1b4934,3px 5px 6px #183e3355}
+.mahjong-tile.is-selected::before,.mahjong-tile.is-hinted::before{background:linear-gradient(130deg,#fff9d8,#f2d992);box-shadow:inset 0 0 0 2px #bd8c29,inset 0 0 8px #f4cf67}
+.mahjong-tile:focus-visible{outline:2px solid #1677c0;outline-offset:2px}
 .mahjong-ink-green,.mahjong-suit-0{color:#1d704a}.mahjong-ink-red,.mahjong-suit-1{color:#af2f3c}.mahjong-ink-blue,.mahjong-suit-2{color:#254d89}
-.mahjong-preview>span{border:1px solid #aeb8a1;background:linear-gradient(135deg,#fffef7,#eee8d2);box-shadow:inset 1px 1px 0 #fff,inset -1px -2px 0 #d9d4bb,0 2px 0 #d0c9aa,1px 5px 0 #387054,2px 7px 4px #1c3e3a33}
-.mahjong-preview .mahjong-art{width:90%;height:92%}
-@media(max-width:680px){.mahjong-tile{border-radius:3px;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #d9d4bb,0 1px 0 #d0c9aa,0 3px 0 #387054,1px 4px 1px #1c3e3a44}.mahjong-tile.is-selected,.mahjong-tile.is-hinted{box-shadow:inset 0 0 0 2px #bc8a26,0 1px 0 #ccb479,0 3px 0 #387054,1px 4px 1px #1c3e3a55}}
+.mahjong-preview>span{position:relative}
+@media(max-width:680px){.mahjong-tile,.mahjong-preview>span{border-radius:3px;box-shadow:1px 1px 0 #1b4934,2px 3px 3px #183e3340}.mahjong-tile::before,.mahjong-preview>span::before{border-radius:3px}.mahjong-tile.is-selected,.mahjong-tile.is-hinted{box-shadow:1px 1px 0 #1b4934,2px 3px 4px #183e3355}}

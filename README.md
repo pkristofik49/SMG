@@ -110,3 +110,5 @@ The fifth card opens #/mahjong: 80 tiles in three layers, generated with a compl
 Rules and SVG/Vue rendering live in js/mahjong.js and js/mahjong-app.js. Open tests/mahjong.html for deal solvability, matching, undo, saved-state validation, completion, blocked games, tile sets, and responsive checks. The shared UI and PWA suites also cover the fifth menu card and offline Mahjong.
 
 Mahjong tile artwork uses ivory faces with bevelled rims, green backs and layered shadows. The Classic set includes concentric circles, jointed bamboo (a bird for the first value), and vector-drawn Chinese-style numerals and characters. Symbols and Flowers share the same physical tile finish. The main-menu preview reuses the same SVG artwork; all drawings are local and remain available offline.
+
+Tile faces are taller than they are wide. Separate face and side surfaces reveal a 7–13 px tile body rather than relying on a thin drop shadow; upper layers shift up and left so stacked edges remain visible. Tile sets and matching rules are unchanged.
