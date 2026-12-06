@@ -29,7 +29,7 @@
     return legacy;
   }
   createApp({
-    components: { SudokuGame, MahjongGame, MahjongArt, KakuroGame },
+    components: { SudokuGame, MahjongGame, MahjongArt, MahjongTileFrame, KakuroGame },
     setup() {
       const appVersion = ArcadeVersion;
       const appCommit = ref('');

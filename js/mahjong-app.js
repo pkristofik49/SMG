@@ -35,8 +35,22 @@
     </svg>`
   };
   root.MahjongArt = art;
+  // All faces share the same extrusion vector: ten units right, eighteen down.
+  const tileFrame = {
+    template:`<svg class="mahjong-tile-frame" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path class="mahjong-side-ivory" d="M90 0 95 9V131L90 122Z"/>
+      <path class="mahjong-side-green" d="M95 9 100 18V140L95 131Z"/>
+      <path class="mahjong-front-ivory" d="M0 122 5 131H95L90 122Z"/>
+      <path class="mahjong-front-green" d="M5 131 10 140H100L95 131Z"/>
+      <path class="mahjong-body-outline" d="M0 3Q0 0 3 0H90L100 18V140H10L0 122Z"/>
+      <rect class="mahjong-face" x="0" y="0" width="90" height="122" rx="3"/>
+      <path class="mahjong-face-highlight" d="M3 1H87M1 3V118"/>
+      <path class="mahjong-face-bevel" d="M89 4V120H3"/>
+    </svg>`
+  };
+  root.MahjongTileFrame = tileFrame;
   root.MahjongGame = {
-    props:['t','formatTile'], emits:['change','effect'], components:{ MahjongArt:art },
+    props:['t','formatTile'], emits:['change','effect'], components:{ MahjongArt:art, MahjongTileFrame:tileFrame },
     setup(props,{emit}) {
       const types=ref([]), history=ref([]), tileSet=ref('classic'), selected=ref(null), hinted=ref([]), help=ref(true), confirmNew=ref(false), primary=ref(null), gameBoard=ref(null), storageAvailable=ref(true), message=ref('');
       const removed=computed(()=>new Set(history.value.flat()));
@@ -44,6 +58,16 @@
       const pairs=computed(()=>MahjongRules.pairs(types.value,removed.value));
       const won=computed(()=>removed.value.size===MahjongRules.layout.length);
       const free=id=>MahjongRules.free(id,removed.value);
+      function tileStyle(tile) {
+        const width=10.9, height=14.6;
+        // Raising a tile reverses precisely the vector used by its side walls.
+        return {
+          width:width+'%',height:height+'%',
+          left:(3.5+tile.x*11.8-tile.z*width*10/100)+'%',
+          top:(5+tile.y*15.3-tile.z*height*18/140)+'%',
+          zIndex:tile.z*100+tile.y*8+tile.x+1
+        };
+      }
       function persist() {
         try { localStorage.setItem(KEY,JSON.stringify({types:types.value,history:history.value,set:tileSet.value})); localStorage.setItem(SET_KEY,tileSet.value); storageAvailable.value=true; } catch { storageAvailable.value=false; }
         emit('change',{score:history.value.length, moves:won.value?0:history.value.length, remaining:tiles.value.length});
@@ -82,7 +106,7 @@
       watch(tileSet,persist);
       onMounted(()=>{ persist(); window.addEventListener('keydown',onKey); focusTile(); });
       onUnmounted(()=>window.removeEventListener('keydown',onKey));
-      return {types,history,tileSet,selected,hinted,help,confirmNew,primary,gameBoard,storageAvailable,message,tiles,pairs,won,free,fresh,pick,undo,hint,requestNew,cancelNew,trap};
+      return {tileStyle,types,history,tileSet,selected,hinted,help,confirmNew,primary,gameBoard,storageAvailable,message,tiles,pairs,won,free,fresh,pick,undo,hint,requestNew,cancelNew,trap};
     },
     template:`<main class="play-page mahjong-page">
       <div class="play-topbar"><a class="topbar-button icon-button" href="#/" :title="t('game.back')" :aria-label="t('game.back')">←</a><div class="topbar-actions"><button class="topbar-button icon-button" @click="requestNew" :title="t('game.new')+' (N)'" :aria-label="t('game.new')" aria-keyshortcuts="N">↻</button><button class="topbar-button icon-button" @click="help=!help" :title="t(help?'guide.hide':'guide.show')+' (H)'" :aria-label="t(help?'guide.hide':'guide.show')" :aria-pressed="help" aria-keyshortcuts="H"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Zm0 0v15"/></svg></button></div></div>
@@ -90,7 +114,7 @@
       <label class="mahjong-set">{{t('mahjong.set')}}<select v-model="tileSet" :disabled="confirmNew"><option v-for="set in ['classic','symbols','garden']" :key="set" :value="set">{{t('mahjong.set.'+set)}}</option></select></label>
       <div class="mahjong-wrap">
         <div ref="gameBoard" class="mahjong-board" role="group" :aria-label="t('mahjong.board')" :inert="confirmNew">
-          <button v-for="tile in tiles" :key="tile.id" class="mahjong-tile" :class="{ 'is-free':free(tile.id), 'is-selected':selected===tile.id, 'is-hinted':hinted.includes(tile.id) }" :data-tile="tile.id" :style="{left:(3.5+tile.x*11.8-tile.z*1.3)+'%',top:(5+tile.y*15.3-tile.z*1.6)+'%',zIndex:tile.z+1}" :disabled="!free(tile.id)||won" :aria-pressed="selected===tile.id" :aria-label="t('mahjong.tile',{value:formatTile(types[tile.id]+1)})" @click="pick(tile.id)"><mahjong-art :type="types[tile.id]" :set="tileSet" :format-tile="formatTile"/></button>
+          <button v-for="tile in tiles" :key="tile.id" class="mahjong-tile" :class="{ 'is-free':free(tile.id), 'is-selected':selected===tile.id, 'is-hinted':hinted.includes(tile.id) }" :data-tile="tile.id" :style="tileStyle(tile)" :disabled="!free(tile.id)||won" :aria-pressed="selected===tile.id" :aria-label="t('mahjong.tile',{value:formatTile(types[tile.id]+1)})" @click="pick(tile.id)"><mahjong-tile-frame/><mahjong-art :type="types[tile.id]" :set="tileSet" :format-tile="formatTile"/></button>
         </div>
         <div v-if="confirmNew" class="board-overlay mahjong-dialog" role="dialog" aria-modal="true" :aria-label="t('mahjong.restartTitle')" @keydown.tab="trap"><h2>{{t('mahjong.restartTitle')}}</h2><p>{{t('mahjong.restartText')}}</p><button ref="primary" class="primary-button" @click="fresh">{{t('dialog.start')}}</button><button class="text-button" @click="cancelNew">{{t('dialog.cancel')}}</button></div>
       </div>

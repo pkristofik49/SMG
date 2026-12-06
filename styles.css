@@ -169,24 +169,24 @@ h1[tabindex="-1"]:focus{outline:none}
 @media(prefers-reduced-motion:reduce){.mahjong-tile{transition:none}}
 @media(max-width:680px){.game-card[data-game=mahjong] .sudoku-card-title{font-size:clamp(23px,6.6vw,32px)}}
 
-/* Draw a raised ivory face over a solid, visibly thick green-backed tile body. */
-.mahjong-page{max-width:760px}
-.mahjong-board{aspect-ratio:.98}
-.mahjong-tile,.mahjong-preview>span{--tile-side:clamp(3px,.6vw,6px);--tile-depth:clamp(7px,1.2vw,13px);border:0;border-radius:5px;background:linear-gradient(to bottom,#d5cfb6 0%,#d5cfb6 65%,#43815b 66%,#1d5339 100%);box-shadow:1px 2px 0 #1b4934,3px 5px 5px #183e3340;isolation:isolate}
-.mahjong-tile{width:10.9%;height:14.6%;padding:0;color:#226742}
-.mahjong-tile::before,.mahjong-preview>span::before{content:"";position:absolute;inset:0 var(--tile-side) var(--tile-depth) 0;z-index:0;border:1px solid #b5b39a;border-radius:5px;background:linear-gradient(130deg,#fffffa 0%,#fffdf0 60%,#eee7cd 100%);box-shadow:inset 1px 1px 0 #fff,inset -1px -2px 0 #d9d2b7;pointer-events:none}
-.mahjong-tile::after,.mahjong-preview>span::after{content:"";position:absolute;top:3px;right:0;bottom:2px;width:var(--tile-side);z-index:0;border-radius:0 3px 3px 0;background:linear-gradient(to bottom,#bcb69a 0%,#c9c1a4 64%,#225b3e 65%,#18452f 100%);clip-path:polygon(0 0,100% 4px,100% 100%,0 calc(100% - 4px));pointer-events:none}
-.mahjong-tile.is-free{background:linear-gradient(to bottom,#ded7bc 0%,#ded7bc 65%,#43815b 66%,#1d5339 100%)}
-.mahjong-tile:disabled{background:linear-gradient(to bottom,#c6c1ac 0%,#c6c1ac 65%,#3b7150 66%,#214d37 100%);filter:saturate(.88) brightness(.97)}
-.mahjong-tile:disabled::before{background:linear-gradient(130deg,#f5f4e9,#e7e2ce)}
-.mahjong-tile .mahjong-art,.mahjong-preview .mahjong-art{position:absolute;z-index:1;top:1px;left:1px;width:calc(100% - var(--tile-side) - 2px);height:calc(100% - var(--tile-depth) - 2px);margin:0}
-.mahjong-tile.is-selected,.mahjong-tile.is-hinted{background:linear-gradient(to bottom,#cabb8c 0%,#cabb8c 65%,#43815b 66%,#1d5339 100%);box-shadow:1px 2px 0 #1b4934,3px 5px 6px #183e3355}
-.mahjong-tile.is-selected::before,.mahjong-tile.is-hinted::before{background:linear-gradient(130deg,#fff9d8,#f2d992);box-shadow:inset 0 0 0 2px #bd8c29,inset 0 0 8px #f4cf67}
+/* One parallel projection defines the top, right and front surfaces. */
+.mahjong-page{max-width:760px}.mahjong-board{aspect-ratio:.98;isolation:isolate}
+.mahjong-tile,.mahjong-preview>span{--mahjong-face:#fffbed;position:relative;border:0;border-radius:0;background:transparent;box-shadow:none;isolation:isolate;filter:drop-shadow(2px 3px 2px #183e3340)}
+.mahjong-tile{position:absolute;padding:0;color:#226742}
+.mahjong-tile::before,.mahjong-tile::after,.mahjong-preview>span::before,.mahjong-preview>span::after{content:none}
+.mahjong-tile.is-free{background:transparent}
+.mahjong-tile:disabled{--mahjong-face:#eae7d8;background:transparent;filter:drop-shadow(2px 3px 2px #183e3340) saturate(.88) brightness(.97)}
+.mahjong-tile:hover:not(:disabled){filter:drop-shadow(2px 3px 2px #183e3340) brightness(.97)}
+.mahjong-tile.is-selected,.mahjong-tile.is-hinted{--mahjong-face:#ffeab3;background:transparent;box-shadow:none}
+.mahjong-tile.is-selected .mahjong-face,.mahjong-tile.is-hinted .mahjong-face{stroke:#ad7a19;stroke-width:2.5}
+.mahjong-tile-frame{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.mahjong-side-ivory{fill:#bcb69b}.mahjong-front-ivory{fill:#d7cfaf}.mahjong-side-green{fill:#20543b}.mahjong-front-green{fill:#397653}
+.mahjong-body-outline{fill:none;stroke:#46644d;stroke-width:.7;stroke-linejoin:round}
+.mahjong-face{fill:var(--mahjong-face);stroke:#b2b098;stroke-width:.8}
+.mahjong-face-highlight{fill:none;stroke:#fffffa;stroke-width:1.2}.mahjong-face-bevel{fill:none;stroke:#d9d1b3;stroke-width:1.4}
+.mahjong-tile .mahjong-art,.mahjong-preview .mahjong-art{position:absolute;z-index:1;top:1px;left:1px;width:calc(90% - 2px);height:calc(87.142857% - 2px);margin:0}
 .mahjong-tile:focus-visible{outline:2px solid #1677c0;outline-offset:2px}
 .mahjong-ink-green,.mahjong-suit-0{color:#1d704a}.mahjong-ink-red,.mahjong-suit-1{color:#af2f3c}.mahjong-ink-blue,.mahjong-suit-2{color:#254d89}
-.mahjong-preview>span{position:relative}
-@media(max-width:680px){.mahjong-tile,.mahjong-preview>span{border-radius:3px;box-shadow:1px 1px 0 #1b4934,2px 3px 3px #183e3340}.mahjong-tile::before,.mahjong-preview>span::before{border-radius:3px}.mahjong-tile.is-selected,.mahjong-tile.is-hinted{box-shadow:1px 1px 0 #1b4934,2px 3px 4px #183e3355}}
-
 /* Physical clue directions stay consistent in RTL languages. */
 .kakuro-board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));direction:ltr;aspect-ratio:1;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:var(--ink)}
 .kakuro-cell,.kakuro-clue{position:relative;min-width:0;min-height:0;aspect-ratio:1;border:1px solid var(--line);border-radius:0;padding:0;display:grid;place-items:center}

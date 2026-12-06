@@ -24,7 +24,7 @@ frame.addEventListener('load',async()=>{
   win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify({types:generated.types,history:[],set:'classic'}));await reload();
   check('Fifth card opens Mahjong',doc.querySelectorAll('.game-card').length===6&&!!doc.querySelector('[data-game="mahjong"]'));
   doc.querySelector('[data-game="mahjong"]').click();await pause();
-  check('Mahjong renders 80 native SVG tiles and three tile sets',doc.querySelectorAll('.mahjong-tile svg').length===80&&doc.querySelectorAll('.mahjong-set option').length===3);
+  check('Mahjong renders 80 native SVG tiles and three tile sets',doc.querySelectorAll('.mahjong-tile .mahjong-art').length===80&&doc.querySelectorAll('.mahjong-tile-frame').length===80&&doc.querySelectorAll('.mahjong-set option').length===3);
   const before=JSON.parse(win.localStorage.getItem(keys[0]));
   for(const set of ['symbols','garden','classic']){
    const select=doc.querySelector('.mahjong-set select'); select.value=set;select.dispatchEvent(new win.Event('change',{bubbles:true}));await pause();
