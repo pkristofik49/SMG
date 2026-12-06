@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kakuro tests</title><script src="../js/kakuro.js"></script></head><body><pre id="results">RUNNING</pre><iframe id="preview" src="../index.html" style="width:1366px;height:1100px;border:0" title="Application under test"></iframe><script>
+'use strict';
+const lines=[];let failures=0;
+const check=(name,ok)=>{lines.push(`${ok?'PASS':'FAIL'} ${name}`);if(!ok)failures++;};
+const pause=(ms=70)=>new Promise(resolve=>setTimeout(resolve,ms));const frame=document.getElementById('preview');
+frame.addEventListener('load',async()=>{
+ const win=frame.contentWindow,keys=['little-arcade.kakuro.v1','little-arcade.language','little-arcade.palette'];const originals=keys.map(key=>win.localStorage.getItem(key));let doc=frame.contentDocument;
+ const reload=async()=>{await new Promise(resolve=>{frame.addEventListener('load',resolve,{once:true});win.location.reload();});await pause();doc=frame.contentDocument;};
+ const R=KakuroRules,solution=[0,0,0,0,0,0,0,0,2,6,0,5,8,0,0,7,9,2,1,3,0,0,0,7,5,0,0,0,0,6,8,3,2,1,0,0,3,4,0,9,5,0,0,0,0,0,0,0,0];
+ const sums=[8,13,22,12,20,7,14,9,34,6,11,10,9,11,6];
+ const fixture={sums,givens:Array(49).fill(0),values:Array(49).fill(0),notes:Array(49).fill(0)};
+ const key=(value,target=doc.querySelector('.kakuro-cell[tabindex="0"]'))=>target.dispatchEvent(new win.KeyboardEvent('keydown',{key:value,bubbles:true,cancelable:true}));
+ try{
+  check('Every white cell belongs to one horizontal and one vertical run',R.cells.length===20&&R.runs.length===15&&R.cells.every(cell=>R.memberships[cell].length===2&&new Set(R.memberships[cell].map(i=>R.runs[i].direction)).size===2));
+  check('All clues precede runs of two to nine cells',R.runs.every(run=>!R.cells.includes(run.clue)&&run.cells.length>=2&&run.cells.length<=9));
+  check('Digit combinations forbid repeated digits',R.combinations(2,3).length===1&&R.combinations(2,4).length===1&&R.combinations(2,2).length===0);
+  check('The reference sum-only puzzle has one complete solution',R.search(sums).count===1&&R.search(sums).complete&&R.solved(sums,solution));
+  for(let i=0;i<60;i++){const puzzle=R.generate();const found=R.search(puzzle.sums,puzzle.givens);check(`Generated Kakuro ${i+1} is uniquely solvable without given digits`,!puzzle.givens.some(Boolean)&&found.count===1&&found.complete&&R.solved(puzzle.sums,puzzle.solution));}
+  const bounded=R.generate(()=>0);check('A bounded deterministic generator still produces a unique sum-only puzzle',R.search(bounded.sums).count===1&&!bounded.givens.some(Boolean));
+  const duplicate=Array(49).fill(0);duplicate[8]=2;duplicate[9]=2;check('Duplicate digits mark their entire filled run',R.conflicts(sums,duplicate).cells.has(8)&&R.conflicts(sums,duplicate).cells.has(9));
+  const excessive=Array(49).fill(0);excessive[8]=9;check('An impossible partial sum is detected before completion',R.conflicts(sums,excessive).runs.has(0));
+  check('Invalid sums and malformed saves are rejected',R.search([1]).count===0&&!R.validState({...fixture,notes:[0]})&&!R.validState({...fixture,sums:sums.map(()=>0)})&&!R.validState({...fixture,values:Array(49).fill(10)}));
+  check('Valid in-progress mistakes remain loadable for correction',R.validState({...fixture,values:duplicate}));
+  win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify(fixture));await reload();
+  check('The menu offers Kakuro as its sixth playable card',doc.querySelectorAll('.game-card').length===6&&!!doc.querySelector('[data-game="kakuro"] .kakuro-preview'));
+  doc.querySelector('[data-game="kakuro"]').click();await pause();
+  check('Kakuro renders twenty white cells and all fifteen clue sums',doc.querySelectorAll('.kakuro-cell').length===20&&doc.querySelectorAll('.kakuro-clue span').length===15&&doc.title.includes('Kakuro'));
+  const both=[...doc.querySelectorAll('.kakuro-clue')].find(cell=>cell.querySelectorAll('span').length===2);check('Clue directions use the conventional upper-right and lower-left triangles',both.querySelector('.clue-across').getBoundingClientRect().left>both.querySelector('.clue-down').getBoundingClientRect().left&&both.querySelector('.clue-across').getBoundingClientRect().top<both.querySelector('.clue-down').getBoundingClientRect().top);
+  key('2');await pause();check('Keyboard entry persists progress',JSON.parse(win.localStorage.getItem(keys[0])).values[8]===2);
+  key('ArrowRight');await pause();check('Arrow keys skip black cells and select the next white cell',doc.querySelector('[data-cell="9"]').getAttribute('tabindex')==='0');
+  key('2');await pause();check('A repeated digit highlights both the run clue and the cells',doc.querySelector('[data-cell="8"]').classList.contains('conflict')&&doc.querySelector('[data-cell="9"]').classList.contains('conflict')&&!!doc.querySelector('.clue-conflict'));
+  doc.querySelector('.sudoku-tools button:last-child').click();await pause();check('Undo restores values and removes conflicts',JSON.parse(win.localStorage.getItem(keys[0])).values[9]===0&&!doc.querySelector('.kakuro-cell.conflict'));
+  key('P');key('4');await pause();check('Pencil notes do not count as entered digits',JSON.parse(win.localStorage.getItem(keys[0])).notes[9]===8&&JSON.parse(win.localStorage.getItem(keys[0])).values[9]===0);
+  await reload();check('Reload restores digits and pencil notes',doc.querySelector('[data-cell="8"]').textContent==='2'&&JSON.parse(win.localStorage.getItem(keys[0])).notes[9]===8);
+  doc.querySelector('[data-cell="9"]').click();await pause();doc.querySelector('.sudoku-tools button:first-child').click();await pause();check('Erase also clears pencil notes',JSON.parse(win.localStorage.getItem(keys[0])).notes[9]===0);
+  key('N');await pause();check('New game confirmation focuses its action and disables the board',!!doc.querySelector('.kakuro-dialog')&&doc.activeElement===doc.querySelector('.kakuro-dialog .primary-button')&&doc.querySelector('.kakuro-board').inert);
+  key('Escape',doc.activeElement);await pause();check('Cancelling a new game preserves progress',!doc.querySelector('.kakuro-dialog')&&JSON.parse(win.localStorage.getItem(keys[0])).values[8]===2);
+  for(const code of ['cs','en','de','es','ja','ar']){
+   doc.querySelector(`[data-language="${code}"]`).click();await pause();
+   check(`${code} translates all Kakuro copy`,Object.keys(win.ArcadeTranslations.en).filter(k=>k.startsWith('kakuro.')).every(k=>typeof win.ArcadeTranslations[code][k]==='string'));
+   for(const palette of ['light','dark','green','red','blue']){
+    doc.querySelector(`[data-palette-option="${palette}"]`).click();await pause();
+    for(const width of [320,390,768,1366]){frame.style.width=width+'px';await pause();check(`${code} ${palette} Kakuro fits at ${width}px`,doc.documentElement.scrollWidth<=win.innerWidth&&doc.querySelector('.kakuro-board').getBoundingClientRect().width>0&&win.getComputedStyle(doc.querySelector('.kakuro-board')).direction==='ltr');}
+   }
+  }
+  win.location.hash='#/';await pause();check('The Kakuro menu card reflects saved progress',doc.querySelector('[data-game="kakuro"] dd').textContent.startsWith(new Intl.NumberFormat('ar-EG-u-nu-arab').format(1)));
+  const almost=solution.slice();almost[8]=0;win.localStorage.setItem(keys[0],JSON.stringify({...fixture,values:almost}));await reload();win.location.hash='#/kakuro';await pause();key('2');await pause();
+  check('Solving Kakuro shows congratulations and a new-game action',!!doc.querySelector('.kakuro-victory')&&doc.querySelector('.kakuro-victory h2').textContent===win.ArcadeTranslations.ar['kakuro.won']);
+  await reload();check('Completed puzzles restore without losing the victory state',!!doc.querySelector('.kakuro-victory')&&R.solved(sums,JSON.parse(win.localStorage.getItem(keys[0])).values));
+  doc.querySelector('.kakuro-victory .primary-button').click();await pause();check('The victory action starts a fresh uniquely solvable puzzle',!doc.querySelector('.kakuro-dialog')&&JSON.parse(win.localStorage.getItem(keys[0])).values.every(value=>value===0)&&R.search(JSON.parse(win.localStorage.getItem(keys[0])).sums).count===1);
+  win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],'{broken');await reload();win.location.hash='#/kakuro';await pause();check('Malformed saves recover to a playable puzzle',doc.querySelectorAll('.kakuro-cell').length===20&&R.validState(JSON.parse(win.localStorage.getItem(keys[0]))));
+ }catch(error){failures++;lines.push('FAIL '+error.stack);}
+ finally{win.location.hash='#/';await pause();keys.forEach((key,i)=>originals[i]===null?win.localStorage.removeItem(key):win.localStorage.setItem(key,originals[i]));document.getElementById('results').textContent=lines.join('\n')+'\nFailures: '+failures;}
+},{once:true});
+</script></body></html>

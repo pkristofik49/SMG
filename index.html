@@ -24,6 +24,8 @@
   <script defer src="js/sudoku-app.js"></script>
   <script defer src="js/mahjong.js"></script>
   <script defer src="js/mahjong-app.js"></script>
+  <script defer src="js/kakuro.js"></script>
+  <script defer src="js/kakuro-app.js"></script>
   <script defer src="js/app.js"></script>
   <script defer src="js/pwa.js"></script>
 </head>
@@ -63,7 +65,8 @@
           <a v-for="game in games" :key="game.id" :href="game.hash" class="game-card" :data-game="game.id">
             <div class="card-art" aria-hidden="true">
               <span class="art-ring ring-one"></span><span class="art-ring ring-two"></span>
-              <div v-if="game.id === 'mahjong'" class="mahjong-preview"><span v-for="type in [0,7,14]" :key="type"><mahjong-art :type="type" set="classic" :format-tile="formatTile"/></span></div>
+              <div v-if="game.id === 'kakuro'" class="kakuro-preview"><span v-for="cell in 49" :key="cell" :class="{white:kakuroCells.includes(cell-1)}">{{kakuroCells.includes(cell-1)?(cell%3===0?formatTile((cell*5)%9+1):''):''}}</span></div>
+              <div v-else-if="game.id === 'mahjong'" class="mahjong-preview"><span v-for="type in [0,7,14]" :key="type"><mahjong-art :type="type" set="classic" :format-tile="formatTile"/></span></div>
               <div v-else-if="game.id === 'sudoku'" class="sudoku-preview" aria-hidden="true"><span v-for="cell in 81" :key="cell" :class="{ 'preview-block-right': cell % 9 === 3 || cell % 9 === 6, 'preview-block-bottom': Math.floor((cell - 1) / 9) === 2 || Math.floor((cell - 1) / 9) === 5 }">{{ cell % 3 === 0 || cell % 7 === 0 ? formatTile((Math.floor((cell - 1) / 9) * 3 + Math.floor((cell - 1) / 27) + (cell - 1) % 9) % 9 + 1) : '' }}</span></div>
               <div v-else-if="game.id === 'speedy'" class="speedy-preview">
                 <div class="speedy-preview-clock"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M9 2h6M12 2v4m6 2 2-2M12 10v4l3 2"/></svg><span>{{ t('speedy.remaining', { time: formatTile(2) }) }}</span></div>
@@ -72,14 +75,15 @@
               </div>
               <div v-else-if="game.id === 'extended'" class="mini-board mini-board-extended"><span v-for="cell in 25" :key="cell" :class="`mini-${2 ** ((cell - 1) % 11 + 1)}`">{{ formatTile(2 ** ((cell - 1) % 11 + 1)) }}</span></div>
               <div v-else class="mini-board"><span class="mini-2"> {{ formatTile(2) }}</span><span class="mini-4"> {{ formatTile(4) }}</span><span class="mini-8"> {{ formatTile(8) }}</span><span class="mini-16"> {{ formatTile(16) }}</span><span class="mini-32"> {{ formatTile(32) }}</span><span class="mini-64"> {{ formatTile(64) }}</span><span class="mini-128"> {{ formatTile(128) }}</span><span class="mini-256"> {{ formatTile(256) }}</span><span class="mini-2048"> {{ formatTile(2048) }}</span></div>
-              <span class="art-caption">{{ t(game.id === 'mahjong' ? 'mahjong.set' : game.id === 'speedy' ? 'speedy.timer' : 'card.caption') }}</span>
+              <span class="art-caption">{{ t(game.id === 'kakuro' ? 'kakuro.clueCaption' : game.id === 'mahjong' ? 'mahjong.set' : game.id === 'speedy' ? 'speedy.timer' : 'card.caption') }}</span>
             </div>
             <div class="card-content">
               <div class="card-labels"><span class="tag">{{ t('card.category') }}</span><span class="time-label">{{ t('card.duration') }}</span></div>
-              <h3 :class="{ 'sudoku-card-title': ['sudoku','mahjong'].includes(game.id) }"><span>{{ game.id === 'mahjong' ? 'Mahjong' : game.id === 'sudoku' ? 'Sudoku' : formatTile(2048) }}<small v-if="!['sudoku','mahjong'].includes(game.id)" class="card-variant">{{ t(`game.variant.${game.id}`) }}</small></span><span class="card-arrow" aria-hidden="true">↗</span></h3>
-              <p>{{ t(game.id === 'mahjong' ? 'mahjong.description' : game.id === 'sudoku' ? 'sudoku.description' : game.id === 'speedy' ? 'speedy.rules' : game.id === 'extended' ? 'extended.rules' : 'card.description') }}<br>{{ t(game.id === 'mahjong' ? 'mahjong.goal' : game.id === 'sudoku' ? 'sudoku.goal' : 'card.goal') }}</p>
+              <h3 :class="{ 'sudoku-card-title': ['sudoku','mahjong','kakuro'].includes(game.id) }"><span>{{ game.id === 'kakuro' ? 'Kakuro' : game.id === 'mahjong' ? 'Mahjong' : game.id === 'sudoku' ? 'Sudoku' : formatTile(2048) }}<small v-if="!['sudoku','mahjong','kakuro'].includes(game.id)" class="card-variant">{{ t(`game.variant.${game.id}`) }}</small></span><span class="card-arrow" aria-hidden="true">↗</span></h3>
+              <p>{{ t(game.id === 'kakuro' ? 'kakuro.description' : game.id === 'mahjong' ? 'mahjong.description' : game.id === 'sudoku' ? 'sudoku.description' : game.id === 'speedy' ? 'speedy.rules' : game.id === 'extended' ? 'extended.rules' : 'card.description') }}<br>{{ t(game.id === 'kakuro' ? 'kakuro.goal' : game.id === 'mahjong' ? 'mahjong.goal' : game.id === 'sudoku' ? 'sudoku.goal' : 'card.goal') }}</p>
               <dl v-if="game.id === 'sudoku'" class="card-scores sudoku-card-times" :aria-label="t('sudoku.bestTimes')"><div v-for="level in ['easy','medium','hard']" :key="level" :data-card-record-level="level"><dt>{{ t('sudoku.' + level) }}</dt><dd dir="ltr">{{ formatDuration(sudokuBestTimes[level]) }}</dd></div></dl>
               <dl v-else-if="game.id === 'mahjong'" class="card-scores"><div><dt>{{t('mahjong.remaining')}}</dt><dd>{{formatTile(gameStates.mahjong?.remaining ?? 80)}}</dd></div><div><dt>{{t('mahjong.matched')}}</dt><dd>{{formatTile(gameStates.mahjong?.score || 0)}}</dd></div></dl>
+              <dl v-else-if="game.id === 'kakuro'" class="card-scores"><div><dt>{{t('kakuro.filled')}}</dt><dd>{{formatTile(gameStates.kakuro?.score||0)}}/{{formatTile(20)}}</dd></div><div><dt>{{t('kakuro.runs')}}</dt><dd>{{formatTile(gameStates.kakuro?.best||0)}}/{{formatTile(15)}}</dd></div></dl>
               <dl v-else class="card-scores">
                 <div><dt>{{ t('card.currentScore') }}</dt><dd>{{ format(gameStates[game.id]?.score || 0) }}</dd></div>
                 <div><dt>{{ t('card.bestScore') }}</dt><dd>{{ format(gameStates[game.id]?.best || 0) }}</dd></div>
@@ -99,6 +103,7 @@
       <div class="menu-benefits"><span><b aria-hidden="true">↔</b> {{ t('benefits.devices') }}</span><span><b aria-hidden="true">◎</b> {{ t('benefits.account') }}</span><span><b aria-hidden="true">↳</b> {{ t('benefits.pace') }}</span></div>
     </main>
 
+    <kakuro-game v-else-if="page === 'kakuro'" :t="t" :format-tile="formatTile" @change="refreshKakuro" @effect="sudokuEffect"></kakuro-game>
     <mahjong-game v-else-if="page === 'mahjong'" :t="t" :format-tile="formatTile" @change="refreshMahjong" @effect="sudokuEffect"></mahjong-game>
     <sudoku-game v-else-if="page === 'sudoku'" :t="t" :format-tile="formatTile" :language="language" @change="refreshSudoku" @effect="sudokuEffect"></sudoku-game>
 

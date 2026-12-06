@@ -357,7 +357,7 @@
       win.localStorage.setItem(speedyKeys[0], speedyGame);
       win.localStorage.setItem(speedyKeys[1], '512');
       await reload(); doc = frame.contentDocument;
-      check('Menu offers classic and speedy with independent scores', doc.querySelectorAll('.game-card').length === 5 && doc.querySelector('[data-game="classic"] h3').textContent.includes('classic') && doc.querySelector('[data-game="speedy"] h3').textContent.includes('speedy') && doc.querySelector('[data-game="classic"] dd').textContent === '64' && doc.querySelector('[data-game="speedy"] dd').textContent === '512');
+      check('Menu offers classic and speedy with independent scores', doc.querySelectorAll('.game-card').length === 6 && doc.querySelector('[data-game="classic"] h3').textContent.includes('classic') && doc.querySelector('[data-game="speedy"] h3').textContent.includes('speedy') && doc.querySelector('[data-game="classic"] dd').textContent === '64' && doc.querySelector('[data-game="speedy"] dd').textContent === '512');
       doc.querySelector('[data-game="speedy"]').click(); await pause();
       check('Speedy loads its own game, title and record', win.location.hash === '#/2048-speedy' && doc.querySelector('.game-variant').textContent === 'speedy' && doc.title.includes('2048 speedy') && doc.querySelector('.scores strong').textContent === '512');
       doc.querySelector('.direction-pad button').click(); await pause(220);
@@ -834,7 +834,7 @@
       }
       const classicBeforeExtended = JSON.parse(win.localStorage.getItem(keys[0]));
       const speedyBeforeExtended = JSON.parse(win.localStorage.getItem(speedyKeys[0]));
-      check('Menu offers Extended as the third game and retains equal cards', doc.querySelectorAll('.game-card').length === 5 && doc.querySelectorAll('.coming-card').length === 0 && doc.querySelector('[data-game="extended"] .mini-board').children.length === 25);
+      check('Menu offers Extended as the third game and retains equal cards', doc.querySelectorAll('.game-card').length === 6 && doc.querySelectorAll('.coming-card').length === 0 && doc.querySelector('[data-game="extended"] .mini-board').children.length === 25);
       win.location.hash = '#/2048-extended'; await pause();
       win.localStorage.setItem(keys[6], JSON.stringify({ ...seeded, board: [2, 2, ...Array(23).fill(0)] }));
       await reload(); doc = frame.contentDocument;

@@ -36,7 +36,7 @@
       check('Manifest includes regular and maskable installation icons', manifest.icons.some(icon => icon.sizes === '192x192') && manifest.icons.some(icon => icon.sizes === '512x512' && icon.purpose === 'maskable'));
       const cache = await caches.open(`${prefix}v1`);
       const resources = await cache.keys();
-      check('The entire application shell is precached', resources.length === 22 && (await cache.match(new URL('js/app.js', root)))?.ok && (await cache.match(new URL('js/version.js', root)))?.ok);
+      check('The entire application shell is precached', resources.length === 24 && (await cache.match(new URL('js/app.js', root)))?.ok && (await cache.match(new URL('js/version.js', root)))?.ok);
       const unrelated = 'pwa-test-unrelated'; await caches.open(unrelated);
       const keys = ['little-arcade.2048.v1', 'little-arcade.2048-speedy.v1'];
       const initial = keys.map(key => frame.contentWindow.localStorage.getItem(key));
@@ -81,6 +81,18 @@
       const highlighted = [...frame.contentDocument.querySelectorAll('.is-hinted')];
       highlighted.forEach(button => button.click()); await pause();
       check('Mahjong matching persists progress offline', frame.contentDocument.querySelectorAll('.mahjong-tile').length === 78 && JSON.parse(frame.contentWindow.localStorage.getItem('little-arcade.mahjong.v1')).history.length === 1);
+      await loadApp('./?kakuro-offline=1#/kakuro');
+      await until(() => frame.contentDocument.querySelectorAll('.kakuro-cell').length === 20);
+      const kakuroKey = 'little-arcade.kakuro.v1';
+      const kakuroState = JSON.parse(frame.contentWindow.localStorage.getItem(kakuroKey));
+      const kakuroSolution = frame.contentWindow.KakuroRules.search(kakuroState.sums);
+      check('Kakuro generates a uniquely solvable puzzle offline', kakuroSolution.count === 1 && !kakuroState.givens.some(Boolean));
+      const firstKakuroCell = frame.contentWindow.KakuroRules.cells[0];
+      frame.contentDocument.querySelector('.kakuro-cell').click();
+      frame.contentDocument.querySelectorAll('.kakuro-page .sudoku-digits button')[kakuroSolution.solution[firstKakuroCell]-1].click(); await pause();
+      await loadApp('./?kakuro-resume=1#/kakuro');
+      await until(() => frame.contentDocument.querySelectorAll('.kakuro-cell').length === 20);
+      check('Kakuro restores entered digits after a fresh offline navigation', JSON.parse(frame.contentWindow.localStorage.getItem(kakuroKey)).values[firstKakuroCell] === kakuroSolution.solution[firstKakuroCell]);
       await loadApp('./?sudoku-offline=1#/sudoku');
       await until(() => frame.contentDocument.querySelectorAll('.sudoku-cell').length === 81);
       const sudokuKey = 'little-arcade.sudoku.v1';

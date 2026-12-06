@@ -22,7 +22,7 @@ frame.addEventListener('load',async()=>{
   check('Removed tiles cannot be selected again',!MahjongRules.free(0,new Set([0])));
   check('Corrupted saves and impossible histories are rejected',!MahjongRules.validState({types:generated.types,history:[[9,9]],set:'classic'})&&!MahjongRules.validState({types:[0],history:[],set:'classic'})&&!MahjongRules.validState({types:generated.types,history:[],set:'missing'}));
   win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify({types:generated.types,history:[],set:'classic'}));await reload();
-  check('Fifth card opens Mahjong',doc.querySelectorAll('.game-card').length===5&&!!doc.querySelector('[data-game="mahjong"]'));
+  check('Fifth card opens Mahjong',doc.querySelectorAll('.game-card').length===6&&!!doc.querySelector('[data-game="mahjong"]'));
   doc.querySelector('[data-game="mahjong"]').click();await pause();
   check('Mahjong renders 80 native SVG tiles and three tile sets',doc.querySelectorAll('.mahjong-tile svg').length===80&&doc.querySelectorAll('.mahjong-set option').length===3);
   const before=JSON.parse(win.localStorage.getItem(keys[0]));
