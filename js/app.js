@@ -448,8 +448,9 @@
         if (summary) { gameStates.value.mahjong = summary; return; }
         let saved;
         try { saved = JSON.parse(localStorage.getItem('little-arcade.mahjong.v1')); } catch {}
-        const count = MahjongRules.validState(saved) ? saved.history.length : 0;
-        gameStates.value.mahjong = { score:count, remaining:MahjongRules.layout.length-count*2, moves:count === MahjongRules.layout.length/2 ? 0 : count };
+        const valid = MahjongRules.validState(saved), count = valid ? saved.history.length : 0;
+        const layout = MahjongRules.getLayout(valid ? saved.layout : 'classic') || MahjongRules.getLayout();
+        gameStates.value.mahjong = { layout:layout.id, score:count, remaining:layout.tiles.length-count*2, moves:count === layout.tiles.length/2 ? 0 : count };
       }
       function refreshKakuro(summary) {
         if (summary) { gameStates.value.kakuro = summary; return; }

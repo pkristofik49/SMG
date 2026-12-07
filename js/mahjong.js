@@ -1,50 +1,87 @@
-/* Layered Mahjong Solitaire rules, independent of Vue and the selected tile art. */
-(function (root) {
+/* Layered Mahjong Solitaire rules, independent of Vue, layout and tile artwork. */
+(function(root){
   'use strict';
-  const layout = [];
-  for (let z = 0; z < 3; z++) for (let y = z; y < 6-z; y++) for (let x = z; x < 8-z; x++) layout.push(Object.freeze({ id:layout.length, x, y, z }));
-  Object.freeze(layout);
-  function free(id, removed) {
-    const tile = layout[id];
-    if (!tile || removed.has(id)) return false;
-    const present = layout.filter(other => !removed.has(other.id));
-    return !present.some(other => other.z > tile.z && other.x === tile.x && other.y === tile.y) &&
-      (!present.some(other => other.z === tile.z && other.y === tile.y && other.x === tile.x-1) ||
-       !present.some(other => other.z === tile.z && other.y === tile.y && other.x === tile.x+1));
+  function build(id,rowsByLayer){
+    const tiles=[];
+    rowsByLayer.forEach((rows,z)=>rows.forEach(({y,xs})=>xs.forEach(x=>tiles.push(Object.freeze({id:tiles.length,x,y,z})))));
+    return Object.freeze({id,tiles:Object.freeze(tiles),columns:Math.max(...tiles.map(t=>t.x))+1,rows:Math.max(...tiles.map(t=>t.y))+1,layers:rowsByLayer.length});
   }
-  function pairs(types, removed) {
-    const available = layout.filter(tile => free(tile.id, removed)), result = [];
-    for (let i=0; i<available.length; i++) for (let j=i+1; j<available.length; j++) if (types[available[i].id] === types[available[j].id]) result.push([available[i].id,available[j].id]);
+  const range=(start,count)=>Array.from({length:count},(_,i)=>start+i);
+  const centered=(lengths,width,firstY=0)=>lengths.map((length,i)=>({y:firstY+i,xs:range((width-length)/2,length)}));
+  const classic=build('classic',[centered(Array(6).fill(8),8),centered(Array(4).fill(6),8,1),centered([4,4],8,2)]);
+  const mountain=build('big-mountain',[centered([2,4,6,8,10,8,6,4,2],10),centered([2,4,6,4,2],10,2),centered([2,4,2],10,3),centered([2],10,4)]);
+  const butterflyBase=[
+    [0,1,2,3,8,9,10,11],[0,1,2,3,4,7,8,9,10,11],range(1,10),range(2,8),
+    range(2,8),range(1,10),[0,1,2,3,4,7,8,9,10,11],[0,1,2,3,8,9,10,11]
+  ].map((xs,y)=>({y,xs}));
+  const butterflyUpper=[
+    {y:1,xs:[1,2,9,10]},{y:2,xs:[2,3,5,6,8,9]},{y:3,xs:range(3,6)},
+    {y:4,xs:range(3,6)},{y:5,xs:[2,3,5,6,8,9]},{y:6,xs:[1,2,9,10]}
+  ];
+  const butterfly=build('butterfly',[butterflyBase,butterflyUpper,[{y:2,xs:[2,3,8,9]},{y:3,xs:[5,6]},{y:4,xs:[5,6]},{y:5,xs:[2,3,8,9]}]]);
+  const castle=build('castle',[
+    Array.from({length:8},(_,y)=>({y,xs:[0,3,4,7].includes(y)?[0,1,4,5,8,9]:range(0,10)})),
+    [0,1,2,5,6,7].map(y=>({y,xs:[0,1,6,7].includes(y)?[0,1,8,9]:[4,5]})).map(row=>[1,6].includes(row.y)?{y:row.y,xs:[0,1,4,5,8,9]}:row),
+    [0,7].map(y=>({y,xs:[0,1,8,9]}))
+  ]);
+  const piles=[[0,0],[6,0],[3,3],[0,6],[6,6]];
+  const pyramidRows=z=>{
+    const rows=new Map();
+    for(const [x,y] of piles)for(let dy=0;dy<2;dy++){
+      if(!rows.has(y+dy))rows.set(y+dy,[]);
+      rows.get(y+dy).push(...range(x+z,z?2:4));
+    }
+    return [...rows].sort((a,b)=>a[0]-b[0]).map(([y,xs])=>({y,xs:xs.sort((a,b)=>a-b)}));
+  };
+  const pyramids=build('five-pyramids',[pyramidRows(0),pyramidRows(1)]);
+  const layouts=Object.freeze([classic,mountain,butterfly,castle,pyramids]);
+  const getLayout=(id='classic')=>layouts.find(layout=>layout.id===id)||null;
+  const constraints=new Map(layouts.map(layout=>{
+    const position=new Map(layout.tiles.map(tile=>[`${tile.z}:${tile.y}:${tile.x}`,tile.id]));
+    return [layout.id,layout.tiles.map(tile=>({
+      above:layout.tiles.filter(other=>other.z>tile.z&&other.x===tile.x&&other.y===tile.y).map(other=>other.id),
+      left:position.get(`${tile.z}:${tile.y}:${tile.x-1}`),right:position.get(`${tile.z}:${tile.y}:${tile.x+1}`)
+    }))];
+  }));
+  function free(id,removed,layoutId='classic'){
+    const blocks=constraints.get(layoutId)?.[id];
+    return !!blocks&&!removed.has(id)&&!blocks.above.some(other=>!removed.has(other))&&
+      (blocks.left===undefined||removed.has(blocks.left)||blocks.right===undefined||removed.has(blocks.right));
+  }
+  function pairs(types,removed,layoutId='classic'){
+    const available=(getLayout(layoutId)?.tiles||[]).filter(tile=>free(tile.id,removed,layoutId)),result=[];
+    for(let i=0;i<available.length;i++)for(let j=i+1;j<available.length;j++)if(types[available[i].id]===types[available[j].id])result.push([available[i].id,available[j].id]);
     return result;
   }
-  function generate(random = Math.random) {
-    const removed = new Set(), types = Array(layout.length), solution = [];
-    // Pair free ends within a row. Each row stays even, guaranteeing a removal order.
-    while (removed.size < layout.length) {
-      const rows = new Map();
-      for (const tile of layout) if (free(tile.id, removed)) {
-        const key = `${tile.z}:${tile.y}`;
-        if (!rows.has(key)) rows.set(key, []);
-        rows.get(key).push(tile.id);
+  function generate(random=Math.random,layoutId='classic'){
+    const layout=getLayout(layoutId);
+    if(!layout)throw new Error('Unknown Mahjong layout');
+    const removed=new Set(),types=Array(layout.tiles.length),solution=[];
+    // Every authored row has an even number of tiles, preserving a legal removal order.
+    while(removed.size<layout.tiles.length){
+      const rows=new Map();
+      for(const tile of layout.tiles)if(free(tile.id,removed,layoutId)){
+        const key=`${tile.z}:${tile.y}`;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(tile.id);
       }
-      const options = [...rows.values()].filter(row => row.length >= 2);
-      const row = options[Math.floor(random()*options.length)];
-      const pair = [row[0], row[row.length-1]], type = Math.floor(random()*18);
-      pair.forEach(id => { types[id] = type; removed.add(id); }); solution.push(pair);
+      const options=[...rows.values()].filter(row=>row.length>=2);
+      if(!options.length)throw new Error('Mahjong layout has no complete removal order');
+      const row=options[Math.floor(random()*options.length)],pair=[row[0],row[row.length-1]],type=Math.floor(random()*18);
+      pair.forEach(id=>{types[id]=type;removed.add(id);});solution.push(pair);
     }
-    return { types, solution };
+    return {layout:layoutId,types,solution};
   }
-  function validState(state) {
-    if (!state || !Array.isArray(state.types) || state.types.length !== layout.length ||
-        !state.types.every(type => Number.isInteger(type) && type >= 0 && type < 18) ||
-        !['classic','symbols','garden'].includes(state.set) || !Array.isArray(state.history) || state.history.length > layout.length/2) return false;
-    const removed = new Set();
-    for (const pair of state.history) {
-      if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(Number.isInteger) || pair[0] === pair[1] ||
-          !pair.every(id => free(id,removed)) || state.types[pair[0]] !== state.types[pair[1]]) return false;
-      pair.forEach(id => removed.add(id));
+  function validState(state){
+    if(!state)return false;
+    const layoutId=state.layout===undefined?'classic':state.layout,layout=getLayout(layoutId);
+    if(!layout||!Array.isArray(state.types)||state.types.length!==layout.tiles.length||!state.types.every(type=>Number.isInteger(type)&&type>=0&&type<18)||
+       !['classic','symbols','garden'].includes(state.set)||!Array.isArray(state.history)||state.history.length>layout.tiles.length/2)return false;
+    const removed=new Set();
+    for(const pair of state.history){
+      if(!Array.isArray(pair)||pair.length!==2||!pair.every(Number.isInteger)||pair[0]===pair[1]||!pair.every(id=>free(id,removed,layoutId))||state.types[pair[0]]!==state.types[pair[1]])return false;
+      pair.forEach(id=>removed.add(id));
     }
-    return Array.from({length:18}, (_,type) => state.types.filter(value => value === type).length).every(count => count % 2 === 0);
+    return Array.from({length:18},(_,type)=>state.types.filter(value=>value===type).length).every(count=>count%2===0);
   }
-  root.MahjongRules = { layout, free, pairs, generate, validState };
+  // Preserve the original geometry and API defaults for existing saves and callers.
+  root.MahjongRules={layout:classic.tiles,layouts,getLayout,free,pairs,generate,validState};
 })(globalThis);

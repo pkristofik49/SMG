@@ -81,6 +81,16 @@
       const highlighted = [...frame.contentDocument.querySelectorAll('.is-hinted')];
       highlighted.forEach(button => button.click()); await pause();
       check('Mahjong matching persists progress offline', frame.contentDocument.querySelectorAll('.mahjong-tile').length === 78 && JSON.parse(frame.contentWindow.localStorage.getItem('little-arcade.mahjong.v1')).history.length === 1);
+      for (const layout of frame.contentWindow.MahjongRules.layouts) {
+        frame.contentDocument.querySelector('.mahjong-page .topbar-actions button').click(); await pause();
+        const select = frame.contentDocument.querySelector('.mahjong-dialog-layout select');
+        select.value = layout.id; select.dispatchEvent(new frame.contentWindow.Event('change', { bubbles:true })); await pause();
+        frame.contentDocument.querySelector('.mahjong-dialog .primary-button').click(); await pause();
+        check(`Mahjong layout starts offline: ${layout.id}`, frame.contentDocument.querySelectorAll('.mahjong-tile').length === layout.tiles.length && JSON.parse(frame.contentWindow.localStorage.getItem('little-arcade.mahjong.v1')).layout === layout.id);
+      }
+      await loadApp('./?mahjong-layout-resume=1#/mahjong');
+      await until(() => frame.contentDocument.querySelector('.mahjong-layout-select select')?.value === 'five-pyramids');
+      check('Mahjong restores its selected layout after a fresh offline navigation', frame.contentDocument.querySelectorAll('.mahjong-tile').length === frame.contentWindow.MahjongRules.getLayout('five-pyramids').tiles.length);
       await loadApp('./?kakuro-offline=1#/kakuro');
       await until(() => frame.contentDocument.querySelectorAll('.kakuro-cell').length === 20);
       const kakuroKey = 'little-arcade.kakuro.v1';

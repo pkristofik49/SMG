@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const { ref, computed, nextTick, watch, onMounted, onUnmounted } = Vue;
-  const KEY = 'little-arcade.mahjong.v1', SET_KEY = 'little-arcade.mahjong.set';
+  const KEY = 'little-arcade.mahjong.v1', SET_KEY = 'little-arcade.mahjong.set', LAYOUT_KEY = 'little-arcade.mahjong.layout';
   const art = {
     props:['type','set','formatTile'],
     computed: {
@@ -53,30 +53,37 @@
     props:['t','formatTile'], emits:['change','effect'], components:{ MahjongArt:art, MahjongTileFrame:tileFrame },
     setup(props,{emit}) {
       const types=ref([]), history=ref([]), tileSet=ref('classic'), selected=ref(null), hinted=ref([]), help=ref(true), confirmNew=ref(false), primary=ref(null), gameBoard=ref(null), storageAvailable=ref(true), message=ref('');
+      const layoutId=ref('classic'),nextLayout=ref('classic'),layouts=MahjongRules.layouts;
+      const activeLayout=computed(()=>MahjongRules.getLayout(layoutId.value));
+      const geometry=computed(()=>{
+        const positions=activeLayout.value.tiles.map(tile=>({x:tile.x*108-tile.z*10,y:tile.y*147-tile.z*18}));
+        const minX=Math.min(...positions.map(p=>p.x)),minY=Math.min(...positions.map(p=>p.y));
+        return {minX,minY,width:Math.max(...positions.map(p=>p.x+100))-minX+28,height:Math.max(...positions.map(p=>p.y+140))-minY+28};
+      });
       const removed=computed(()=>new Set(history.value.flat()));
-      const tiles=computed(()=>MahjongRules.layout.filter(tile=>!removed.value.has(tile.id)));
-      const pairs=computed(()=>MahjongRules.pairs(types.value,removed.value));
-      const won=computed(()=>removed.value.size===MahjongRules.layout.length);
-      const free=id=>MahjongRules.free(id,removed.value);
+      const tiles=computed(()=>activeLayout.value.tiles.filter(tile=>!removed.value.has(tile.id)));
+      const pairs=computed(()=>MahjongRules.pairs(types.value,removed.value,layoutId.value));
+      const won=computed(()=>removed.value.size===activeLayout.value.tiles.length);
+      const free=id=>MahjongRules.free(id,removed.value,layoutId.value);
       function tileStyle(tile) {
-        const width=10.9, height=14.6;
-        // Raising a tile reverses precisely the vector used by its side walls.
+        const bounds=geometry.value;
+        // Fit the complete layout without changing the shared SVG projection.
         return {
-          width:width+'%',height:height+'%',
-          left:(3.5+tile.x*11.8-tile.z*width*10/100)+'%',
-          top:(5+tile.y*15.3-tile.z*height*18/140)+'%',
-          zIndex:tile.z*100+tile.y*8+tile.x+1
+          width:(100/bounds.width*100)+'%',height:(140/bounds.height*100)+'%',
+          left:((tile.x*108-tile.z*10-bounds.minX+14)/bounds.width*100)+'%',
+          top:((tile.y*147-tile.z*18-bounds.minY+14)/bounds.height*100)+'%',
+          zIndex:tile.z*10000+tile.y*100+tile.x+1
         };
       }
       function persist() {
-        try { localStorage.setItem(KEY,JSON.stringify({types:types.value,history:history.value,set:tileSet.value})); localStorage.setItem(SET_KEY,tileSet.value); storageAvailable.value=true; } catch { storageAvailable.value=false; }
-        emit('change',{score:history.value.length, moves:won.value?0:history.value.length, remaining:tiles.value.length});
+        try { localStorage.setItem(KEY,JSON.stringify({layout:layoutId.value,types:types.value,history:history.value,set:tileSet.value})); localStorage.setItem(SET_KEY,tileSet.value); localStorage.setItem(LAYOUT_KEY,layoutId.value); storageAvailable.value=true; } catch { storageAvailable.value=false; }
+        emit('change',{layout:layoutId.value,score:history.value.length, moves:won.value?0:history.value.length, remaining:tiles.value.length});
       }
       function focusTile() { nextTick(()=>gameBoard.value?.querySelector('button:not(:disabled)')?.focus({preventScroll:true})); }
-      function fresh() { types.value=MahjongRules.generate().types; history.value=[]; selected.value=null; hinted.value=[]; confirmNew.value=false; message.value=''; persist(); focusTile(); }
+      function fresh() { layoutId.value=nextLayout.value; types.value=MahjongRules.generate(Math.random,layoutId.value).types; history.value=[]; selected.value=null; hinted.value=[]; confirmNew.value=false; message.value=''; persist(); focusTile(); }
       let saved;
-      try { saved=JSON.parse(localStorage.getItem(KEY)); const preferred=localStorage.getItem(SET_KEY); if(['classic','symbols','garden'].includes(preferred)) tileSet.value=preferred; } catch { storageAvailable.value=false; }
-      if(MahjongRules.validState(saved)) { types.value=saved.types; history.value=saved.history; tileSet.value=saved.set; } else fresh();
+      try { saved=JSON.parse(localStorage.getItem(KEY)); const preferred=localStorage.getItem(SET_KEY); if(['classic','symbols','garden'].includes(preferred)) tileSet.value=preferred; const preferredLayout=localStorage.getItem(LAYOUT_KEY); if(MahjongRules.getLayout(preferredLayout)) nextLayout.value=preferredLayout; } catch { storageAvailable.value=false; }
+      if(MahjongRules.validState(saved)) { layoutId.value=saved.layout||'classic'; nextLayout.value=layoutId.value; types.value=saved.types; history.value=saved.history; tileSet.value=saved.set; } else fresh();
       function pick(id) {
         if(confirmNew.value || won.value) return;
         if(!free(id)) { message.value='mahjong.blocked'; emit('effect','blocked'); return; }
@@ -88,17 +95,19 @@
       }
       function undo() { if(!history.value.length || confirmNew.value) return; history.value.pop(); selected.value=null; hinted.value=[]; message.value=''; persist(); focusTile(); }
       function hint() { if(confirmNew.value || !pairs.value.length) return; selected.value=null; hinted.value=pairs.value[0]; message.value='mahjong.hintMessage'; nextTick(()=>gameBoard.value?.querySelector(`[data-tile="${hinted.value[0]}"]`)?.focus({preventScroll:true})); }
-      function requestNew() { selected.value=null; confirmNew.value=true; }
-      function cancelNew() { confirmNew.value=false; focusTile(); }
+      function requestNew() { nextLayout.value=layoutId.value; selected.value=null; confirmNew.value=true; }
+      function requestLayout() { if(nextLayout.value!==layoutId.value) { selected.value=null; confirmNew.value=true; } }
+      function cancelNew() { nextLayout.value=layoutId.value; confirmNew.value=false; focusTile(); }
       function onKey(event) {
-        if(event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.target.closest('input,select,textarea,[contenteditable="true"],.global-controls')) return;
+        if(event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || !event.target.closest || event.target.closest('input,textarea,[contenteditable="true"],.global-controls')) return;
         const key=event.key.toLowerCase();
+        if(event.target.closest('select')) { if(confirmNew.value && key==='escape') { event.preventDefault(); cancelNew(); } return; }
         if(key==='n') { event.preventDefault(); if(!event.repeat) { if(confirmNew.value) fresh(); else requestNew(); } }
         else if(confirmNew.value && ['enter','escape','backspace'].includes(key)) { event.preventDefault(); if(!event.repeat) { if(key==='enter') fresh(); else cancelNew(); } }
         else if(!confirmNew.value && key==='h') { event.preventDefault(); if(!event.repeat) help.value=!help.value; }
       }
       function trap(event) {
-        const buttons=[...event.currentTarget.querySelectorAll('button')];
+        const buttons=[...event.currentTarget.querySelectorAll('button,select')];
         if(event.shiftKey && document.activeElement===buttons[0]) { event.preventDefault(); buttons[buttons.length-1].focus(); }
         else if(!event.shiftKey && document.activeElement===buttons[buttons.length-1]) { event.preventDefault(); buttons[0].focus(); }
       }
@@ -106,21 +115,21 @@
       watch(tileSet,persist);
       onMounted(()=>{ persist(); window.addEventListener('keydown',onKey); focusTile(); });
       onUnmounted(()=>window.removeEventListener('keydown',onKey));
-      return {tileStyle,types,history,tileSet,selected,hinted,help,confirmNew,primary,gameBoard,storageAvailable,message,tiles,pairs,won,free,fresh,pick,undo,hint,requestNew,cancelNew,trap};
+      return {layoutId,nextLayout,layouts,activeLayout,geometry,requestLayout,tileStyle,types,history,tileSet,selected,hinted,help,confirmNew,primary,gameBoard,storageAvailable,message,tiles,pairs,won,free,fresh,pick,undo,hint,requestNew,cancelNew,trap};
     },
     template:`<main class="play-page mahjong-page">
       <div class="play-topbar"><a class="topbar-button icon-button" href="#/" :title="t('game.back')" :aria-label="t('game.back')">←</a><div class="topbar-actions"><button class="topbar-button icon-button" @click="requestNew" :title="t('game.new')+' (N)'" :aria-label="t('game.new')" aria-keyshortcuts="N">↻</button><button class="topbar-button icon-button" @click="help=!help" :title="t(help?'guide.hide':'guide.show')+' (H)'" :aria-label="t(help?'guide.hide':'guide.show')" :aria-pressed="help" aria-keyshortcuts="H"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Zm0 0v15"/></svg></button></div></div>
       <div class="mahjong-heading"><h1>Mahjong</h1><div class="scores"><div><span>{{t('mahjong.remaining')}}</span><strong>{{formatTile(tiles.length)}}</strong></div><div><span>{{t('mahjong.pairs')}}</span><strong>{{formatTile(pairs.length)}}</strong></div></div></div>
-      <label class="mahjong-set">{{t('mahjong.set')}}<select v-model="tileSet" :disabled="confirmNew"><option v-for="set in ['classic','symbols','garden']" :key="set" :value="set">{{t('mahjong.set.'+set)}}</option></select></label>
+      <div class="mahjong-preferences"><label class="mahjong-layout-select">{{t('mahjong.layout')}}<select v-model="nextLayout" :disabled="confirmNew" @change="requestLayout"><option v-for="option in layouts" :key="option.id" :value="option.id">{{t('mahjong.layout.'+option.id)}} · {{formatTile(option.tiles.length)}}</option></select></label><label class="mahjong-set">{{t('mahjong.set')}}<select v-model="tileSet" :disabled="confirmNew"><option v-for="set in ['classic','symbols','garden']" :key="set" :value="set">{{t('mahjong.set.'+set)}}</option></select></label></div>
       <div class="mahjong-wrap">
-        <div ref="gameBoard" class="mahjong-board" role="group" :aria-label="t('mahjong.board')" :inert="confirmNew">
+        <div ref="gameBoard" class="mahjong-board" :style="{aspectRatio:geometry.width+'/'+geometry.height}" role="group" :aria-label="t('mahjong.board')+' · '+t('mahjong.layout.'+layoutId)" :inert="confirmNew">
           <button v-for="tile in tiles" :key="tile.id" class="mahjong-tile" :class="{ 'is-free':free(tile.id), 'is-selected':selected===tile.id, 'is-hinted':hinted.includes(tile.id) }" :data-tile="tile.id" :style="tileStyle(tile)" :disabled="!free(tile.id)||won" :aria-pressed="selected===tile.id" :aria-label="t('mahjong.tile',{value:formatTile(types[tile.id]+1)})" @click="pick(tile.id)"><mahjong-tile-frame/><mahjong-art :type="types[tile.id]" :set="tileSet" :format-tile="formatTile"/></button>
         </div>
-        <div v-if="confirmNew" class="board-overlay mahjong-dialog" role="dialog" aria-modal="true" :aria-label="t('mahjong.restartTitle')" @keydown.tab="trap"><h2>{{t('mahjong.restartTitle')}}</h2><p>{{t('mahjong.restartText')}}</p><button ref="primary" class="primary-button" @click="fresh">{{t('dialog.start')}}</button><button class="text-button" @click="cancelNew">{{t('dialog.cancel')}}</button></div>
+        <div v-if="confirmNew" class="board-overlay mahjong-dialog" role="dialog" aria-modal="true" :aria-label="t('mahjong.restartTitle')" @keydown.tab="trap"><h2>{{t('mahjong.restartTitle')}}</h2><p>{{t('mahjong.restartText')}}</p><label class="mahjong-dialog-layout">{{t('mahjong.layout')}}<select v-model="nextLayout"><option v-for="option in layouts" :key="option.id" :value="option.id">{{t('mahjong.layout.'+option.id)}} · {{formatTile(option.tiles.length)}}</option></select></label><button ref="primary" class="primary-button" @click="fresh">{{t('dialog.start')}}</button><button class="text-button" @click="cancelNew">{{t('dialog.cancel')}}</button></div>
       </div>
       <p class="mahjong-status" role="status">{{t(won?'mahjong.won':!pairs.length?'mahjong.stuck':message||'mahjong.choose')}}</p>
       <div class="mahjong-actions"><button class="topbar-button" @click="hint" :disabled="!pairs.length||confirmNew">{{t('mahjong.hint')}}</button><button class="topbar-button" @click="undo" :disabled="!history.length||confirmNew">{{t('game.undo')}}</button><button v-if="won||!pairs.length" class="primary-button" @click="requestNew">{{t('game.new')}}</button></div>
-      <aside v-if="help" class="mahjong-help"><h2>{{t('mahjong.helpTitle')}}</h2><p>{{t('mahjong.rules')}}</p><p>{{t('mahjong.setHelp')}}</p></aside><p v-if="!storageAvailable" class="save-note">{{t('storage.unavailable')}}</p>
+      <aside v-if="help" class="mahjong-help"><h2>{{t('mahjong.helpTitle')}}</h2><p>{{t('mahjong.rules',{count:formatTile(activeLayout.tiles.length),layers:formatTile(activeLayout.layers)})}}</p><p>{{t('mahjong.setHelp')}}</p><p>{{t('mahjong.layoutHelp')}}</p></aside><p v-if="!storageAvailable" class="save-note">{{t('storage.unavailable')}}</p>
     </main>`
   };
 })(globalThis);
