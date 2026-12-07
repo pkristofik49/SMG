@@ -25,6 +25,22 @@ frame.addEventListener('load',async()=>{
     check(`${layout.id} deal ${round+1} has a complete legal solution`,legal&&removed.size===tiles.length&&MahjongRules.validState({layout:layout.id,types:deal.types,history:deal.solution,set:'classic'}));
    }
   }
+  function seededRandom(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
+  for(const layout of MahjongRules.layouts){
+   const signatures=new Set();let matchedMirrors=0,totalMirrors=0,allAsymmetric=true,allCrossRows=true;
+   const mirrored=layout.tiles.map(tile=>layout.tiles.find(other=>other.z===tile.z&&other.y===tile.y&&other.x===layout.columns-1-tile.x)?.id);
+   for(let seed=1;seed<=20;seed++){
+    const deal=MahjongRules.generate(seededRandom(seed),layout.id);signatures.add(JSON.stringify(deal.types));
+    allAsymmetric&&=layout.tiles.some(tile=>mirrored[tile.id]!==undefined&&deal.types[tile.id]!==deal.types[mirrored[tile.id]]);
+    allCrossRows&&=deal.solution.some(([a,b])=>layout.tiles[a].y!==layout.tiles[b].y||layout.tiles[a].z!==layout.tiles[b].z);
+    for(const tile of layout.tiles)if(mirrored[tile.id]>tile.id){totalMirrors++;if(deal.types[tile.id]===deal.types[mirrored[tile.id]])matchedMirrors++;}
+   }
+   check(`${layout.id} no longer mirrors symbols across the board`,allAsymmetric&&matchedMirrors/totalMirrors<.35);
+   check(`${layout.id} distributes matching pairs across different rows or layers`,allCrossRows);
+   check(`${layout.id} produces different deals for twenty different seeds`,signatures.size===20);
+   const first=MahjongRules.generate(seededRandom(42),layout.id),second=MahjongRules.generate(seededRandom(42),layout.id);
+   check(`${layout.id} random generation can be reproduced for debugging`,JSON.stringify(first)===JSON.stringify(second));
+  }
   const generated=MahjongRules.generate();
   check('Covered and horizontally trapped tiles are blocked',!MahjongRules.free(9,new Set())&&!MahjongRules.free(1,new Set()));
   check('Outer edges and top-layer ends are free',MahjongRules.free(0,new Set())&&MahjongRules.free(72,new Set()));

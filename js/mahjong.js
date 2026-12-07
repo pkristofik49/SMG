@@ -57,7 +57,7 @@
     const layout=getLayout(layoutId);
     if(!layout)throw new Error('Unknown Mahjong layout');
     const removed=new Set(),types=Array(layout.tiles.length),solution=[];
-    // Every authored row has an even number of tiles, preserving a legal removal order.
+    // Remove two tiles per chosen row to preserve a complete legal removal order.
     while(removed.size<layout.tiles.length){
       const rows=new Map();
       for(const tile of layout.tiles)if(free(tile.id,removed,layoutId)){
@@ -65,8 +65,18 @@
       }
       const options=[...rows.values()].filter(row=>row.length>=2);
       if(!options.length)throw new Error('Mahjong layout has no complete removal order');
-      const row=options[Math.floor(random()*options.length)],pair=[row[0],row[row.length-1]],type=Math.floor(random()*18);
-      pair.forEach(id=>{types[id]=type;removed.add(id);});solution.push(pair);
+      function take(items){return items.splice(Math.floor(random()*items.length),1)[0];}
+      function assign(pair){
+        const type=Math.floor(random()*18);
+        pair.forEach(id=>{types[id]=type;removed.add(id);});solution.push(pair);
+      }
+      const first=take(options),firstTile=take(first),secondTile=take(first);
+      if(options.length){
+        const second=take(options),thirdTile=take(second),fourthTile=take(second);
+        // Cross-pair two rows instead of mirroring equal symbols within each row.
+        // All four tiles are already free; both pairs are legal in either order.
+        assign([firstTile,thirdTile]);assign([secondTile,fourthTile]);
+      }else assign([firstTile,secondTile]);
     }
     return {layout:layoutId,types,solution};
   }
