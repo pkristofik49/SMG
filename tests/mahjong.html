@@ -13,12 +13,12 @@ frame.addEventListener('load',async()=>{
   check('Layout has 80 unique tiles across three layers',MahjongRules.layout.length===80&&new Set(MahjongRules.layout.map(t=>t.id)).size===80&&new Set(MahjongRules.layout.map(t=>t.z)).size===3);
   const originalIds=new Set(['classic','big-mountain','butterfly','castle','five-pyramids']);
   const largerLayouts=MahjongRules.layouts.filter(layout=>!originalIds.has(layout.id));
-  check('Ten additional layouts each have at least 100 tiles',largerLayouts.length===10&&largerLayouts.every(layout=>layout.tiles.length>=100));
+  check('Ten additional layouts each have 100 to 144 tiles',largerLayouts.length===10&&largerLayouts.every(layout=>layout.tiles.length>=100&&layout.tiles.length<=144));
   check('Layouts are sorted by tile count',MahjongRules.layouts.every((layout,index,list)=>!index||layout.tiles.length>=list[index-1].tiles.length));
   check('Every layout has a distinct shape',new Set(MahjongRules.layouts.map(layout=>JSON.stringify(layout.tiles))).size===15);
   for(let round=0;round<100;round++){
    const generated=MahjongRules.generate(),removed=new Set();let legal=true;
-   for(const pair of generated.solution){if(!pair.every(id=>MahjongRules.free(id,removed))||generated.types[pair[0]]!==generated.types[pair[1]])legal=false;pair.forEach(id=>removed.add(id));}
+   for(const pair of generated.solution){if(!pair.every(id=>MahjongRules.free(id,removed))||!MahjongRules.matches(generated.types[pair[0]],generated.types[pair[1]]))legal=false;pair.forEach(id=>removed.add(id));}
    check(`Generated deal ${round+1} has a complete legal solution`,legal&&removed.size===80&&MahjongRules.validState({types:generated.types,history:generated.solution,set:'classic'}));
   }
   for(const layout of MahjongRules.layouts){
@@ -26,8 +26,11 @@ frame.addEventListener('load',async()=>{
    check(`${layout.id} has unique supported positions and even rows`,new Set(tiles.map(t=>`${t.z}:${t.x}:${t.y}`)).size===tiles.length&&[...rows.values()].every(count=>count%2===0)&&tiles.every(tile=>tile.z===0||tiles.some(below=>below.z===tile.z-1&&below.x===tile.x&&below.y===tile.y)));
    for(let round=0;round<40;round++){
     const deal=MahjongRules.generate(Math.random,layout.id),removed=new Set();let legal=true;
-    for(const pair of deal.solution){if(!pair.every(id=>MahjongRules.free(id,removed,layout.id))||deal.types[pair[0]]!==deal.types[pair[1]])legal=false;pair.forEach(id=>removed.add(id));}
+    for(const pair of deal.solution){if(!pair.every(id=>MahjongRules.free(id,removed,layout.id))||!MahjongRules.matches(deal.types[pair[0]],deal.types[pair[1]]))legal=false;pair.forEach(id=>removed.add(id));}
     check(`${layout.id} deal ${round+1} has a complete legal solution`,legal&&removed.size===tiles.length&&MahjongRules.validState({layout:layout.id,types:deal.types,history:deal.solution,set:'classic'}));
+    const counts=Array.from({length:42},(_,type)=>deal.types.filter(value=>value===type).length);
+    check(`${layout.id} deal ${round+1} respects the standard tile inventory`,counts.slice(0,34).every(count=>count<=4&&count%2===0)&&counts.slice(34).every(count=>count===1)&&deal.rulesVersion===2);
+    if(tiles.length===144)check(`${layout.id} deal ${round+1} uses all 144 standard tiles`,counts.slice(0,34).every(count=>count===4));
    }
   }
   function seededRandom(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
@@ -47,6 +50,16 @@ frame.addEventListener('load',async()=>{
    check(`${layout.id} random generation can be reproduced for debugging`,JSON.stringify(first)===JSON.stringify(second));
   }
   const generated=MahjongRules.generate();
+  check('Different flowers match each other',MahjongRules.matches(34,37)&&MahjongRules.matches(36,35));
+  check('Different seasons match each other',MahjongRules.matches(38,41)&&MahjongRules.matches(40,39));
+  check('Bonus categories never match each other or ordinary tiles',!MahjongRules.matches(34,38)&&!MahjongRules.matches(33,34)&&!MahjongRules.matches(0,1)&&!MahjongRules.matches(-1,-1));
+  const invalidInventory={rulesVersion:2,types:Array(80).fill(0),history:[],set:'classic'};
+  check('New saves cannot exceed four copies or omit bonus tiles',!MahjongRules.validState(invalidInventory));
+  const duplicatedBonus={rulesVersion:2,types:[...generated.types],history:[],set:'classic'};
+  duplicatedBonus.types[duplicatedBonus.types.indexOf(35)]=34;
+  check('Duplicate unique bonus tiles are rejected',!MahjongRules.validState(duplicatedBonus));
+  const legacyLarge={layout:'terraces',types:Array(240).fill(0),history:[[0,13]],set:'classic'};
+  check('Saved games from the old generator retain their original inventory and geometry',MahjongRules.validState(legacyLarge)&&MahjongRules.rulesVersion(legacyLarge)===1&&MahjongRules.getLayout('terraces',1).tiles.length===240&&MahjongRules.getLayout('terraces').tiles.length===144);
   check('Covered and horizontally trapped tiles are blocked',!MahjongRules.free(9,new Set())&&!MahjongRules.free(1,new Set()));
   check('Outer edges and top-layer ends are free',MahjongRules.free(0,new Set())&&MahjongRules.free(72,new Set()));
   check('Removed tiles cannot be selected again',!MahjongRules.free(0,new Set([0])));
@@ -70,14 +83,14 @@ frame.addEventListener('load',async()=>{
    check(`${set} set preserves deal and history`,saved.set===set&&JSON.stringify(saved.types)===JSON.stringify(before.types)&&saved.history.length===0);
   }
   doc.querySelector('.mahjong-actions button').click();await pause();
-  const hints=[...doc.querySelectorAll('.is-hinted')]; check('Hint highlights an identical free pair',hints.length===2&&hints.every(b=>!b.disabled)&&before.types[Number(hints[0].dataset.tile)]===before.types[Number(hints[1].dataset.tile)]);
+  const hints=[...doc.querySelectorAll('.is-hinted')]; check('Hint highlights a matching free pair',hints.length===2&&hints.every(b=>!b.disabled)&&MahjongRules.matches(before.types[Number(hints[0].dataset.tile)],before.types[Number(hints[1].dataset.tile)]));
   hints[0].click();hints[1].click();await pause();
   check('Matching a free pair removes exactly two tiles and persists undo',doc.querySelectorAll('.mahjong-tile').length===78&&JSON.parse(win.localStorage.getItem(keys[0])).history.length===1);
   await reload();
   check('Progress and undo survive reload',doc.querySelectorAll('.mahjong-tile').length===78&&!doc.querySelectorAll('.mahjong-actions button')[1].disabled);
   doc.querySelectorAll('.mahjong-actions button')[1].click();await pause();
   check('Undo restores removed tiles',doc.querySelectorAll('.mahjong-tile').length===80);
-  const available=[...doc.querySelectorAll('.mahjong-tile:not(:disabled)')];const mismatch=available.find(tile=>generated.types[Number(tile.dataset.tile)]!==generated.types[Number(available[0].dataset.tile)]);
+  const available=[...doc.querySelectorAll('.mahjong-tile:not(:disabled)')];const mismatch=available.find(tile=>!MahjongRules.matches(generated.types[Number(tile.dataset.tile)],generated.types[Number(available[0].dataset.tile)]));
   if(mismatch){available[0].click();mismatch.click();await pause();check('Mismatching tiles never disappear',doc.querySelectorAll('.mahjong-tile').length===80);}
   doc.querySelector('.mahjong-page .topbar-actions button').click();await pause();
   check('Restart requires confirmation and traps focus',!!doc.querySelector('.mahjong-dialog')&&doc.activeElement===doc.querySelector('.mahjong-dialog .primary-button')&&doc.querySelector('.mahjong-board').inert);
@@ -140,6 +153,20 @@ frame.addEventListener('load',async()=>{
   const mountainDeal=win.MahjongRules.generate(Math.random,'big-mountain');win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify({layout:'big-mountain',types:mountainDeal.types,history:mountainDeal.solution.slice(0,-1),set:'garden'}));await reload();win.location.hash='#/mahjong';await pause();mountainDeal.solution[mountainDeal.solution.length-1].forEach(id=>doc.querySelector(`[data-tile="${id}"]`).click());await pause();
   check('A non-original layout recognizes victory at its own tile count',doc.querySelectorAll('.mahjong-tile').length===0&&doc.querySelector('.mahjong-status').textContent===win.ArcadeTranslations.en['mahjong.won']);
   check('Unknown layouts and mismatched layout counts are rejected',!win.MahjongRules.validState({layout:'unknown',types:generated.types,history:[],set:'classic'})&&!win.MahjongRules.validState({layout:'butterfly',types:generated.types,history:[],set:'classic'}));
+  for(const [first,second] of [[34,35],[38,39]]){
+   const deal=MahjongRules.generate();
+   for(const [type,target] of [[first,0],[second,7]]){const source=deal.types.indexOf(type);[deal.types[source],deal.types[target]]=[deal.types[target],deal.types[source]];}
+   win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify({rulesVersion:2,types:deal.types,history:[],set:'classic'}));await reload();win.location.hash='#/mahjong';await pause();
+   check(`Bonus group ${first} has distinct native artwork`,!!doc.querySelector(first===34?'.mahjong-flower':'.mahjong-season'));
+   [0,7].forEach(id=>doc.querySelector(`[data-tile="${id}"]`).click());await pause();
+   check(`Different bonus tiles ${first} and ${second} match in the UI`,doc.querySelectorAll('.mahjong-tile').length===78&&JSON.parse(win.localStorage.getItem(keys[0])).history.length===1);
+   await reload();check(`Bonus pair ${first} survives reload`,doc.querySelectorAll('.mahjong-tile').length===78);
+   doc.querySelectorAll('.mahjong-actions button')[1].click();await pause();check(`Bonus pair ${first} can be undone`,doc.querySelectorAll('.mahjong-tile').length===80);
+  }
+  win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify(legacyLarge));await reload();win.location.hash='#/mahjong';await pause();
+  check('Old oversized games keep their progress and show a compatibility notice',doc.querySelectorAll('.mahjong-tile').length===238&&!!doc.querySelector('.mahjong-page>.save-note')&&JSON.parse(win.localStorage.getItem(keys[0])).rulesVersion===1);
+  doc.querySelector('.new-game-button').click();await pause();doc.querySelector('.mahjong-dialog .primary-button').click();await pause();
+  check('Restarting an old oversized game switches to a standard 144-tile deal',doc.querySelectorAll('.mahjong-tile').length===144&&JSON.parse(win.localStorage.getItem(keys[0])).rulesVersion===2&&!doc.querySelector('.mahjong-page>.save-note'));
  }catch(error){failures++;lines.push('FAIL '+error.stack);}
  finally{win.location.hash='#/';await pause();keys.forEach((key,i)=>originals[i]===null?win.localStorage.removeItem(key):win.localStorage.setItem(key,originals[i]));document.getElementById('results').textContent=lines.join('\n')+'\nFailures: '+failures;}
 },{once:true});

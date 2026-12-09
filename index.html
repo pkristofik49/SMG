@@ -67,7 +67,7 @@
             <div class="card-art" aria-hidden="true">
               <span class="art-ring ring-one"></span><span class="art-ring ring-two"></span>
               <div v-if="game.id === 'kakuro'" class="kakuro-preview"><span v-for="cell in 49" :key="cell" :class="{white:kakuroCells.includes(cell-1)}">{{kakuroCells.includes(cell-1)?(cell%3===0?formatTile((cell*5)%9+1):''):''}}</span></div>
-              <div v-else-if="game.id === 'mahjong'" class="mahjong-preview"><span v-for="type in [0,7,14]" :key="type"><mahjong-tile-frame></mahjong-tile-frame><mahjong-art :type="type" set="classic" :format-tile="formatTile"></mahjong-art></span></div>
+              <div v-else-if="game.id === 'mahjong'" class="mahjong-preview"><span v-for="type in [0,10,20]" :key="type"><mahjong-tile-frame></mahjong-tile-frame><mahjong-art :type="type" set="classic" :format-tile="formatTile"></mahjong-art></span></div>
               <div v-else-if="game.id === 'sudoku'" class="sudoku-preview" aria-hidden="true"><span v-for="cell in 81" :key="cell" :class="{ 'preview-block-right': cell % 9 === 3 || cell % 9 === 6, 'preview-block-bottom': Math.floor((cell - 1) / 9) === 2 || Math.floor((cell - 1) / 9) === 5 }">{{ cell % 3 === 0 || cell % 7 === 0 ? formatTile((Math.floor((cell - 1) / 9) * 3 + Math.floor((cell - 1) / 27) + (cell - 1) % 9) % 9 + 1) : '' }}</span></div>
               <div v-else-if="game.id === 'speedy'" class="speedy-preview">
                 <div class="speedy-preview-clock"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M9 2h6M12 2v4m6 2 2-2M12 10v4l3 2"/></svg><span>{{ t('speedy.remaining', { time: formatTile(2) }) }}</span></div>

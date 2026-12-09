@@ -1,2 +1,2 @@
 /* The pre-commit hook derives this value from the previous committed version. */
-globalThis.ArcadeVersion = '1.024';
+globalThis.ArcadeVersion = '1.025';
