@@ -916,6 +916,22 @@
   for (const [language, entries] of Object.entries(additions)) Object.assign(ArcadeTranslations[language], entries);
 })();
 
+/* Larger Mahjong layouts use the same names in both layout selectors. */
+(function () {
+  const ids = ['pagoda','temple','diamond','bridge','fortress','turtle','twin-peaks','cross','labyrinth','terraces'];
+  const names = {
+    cs:['Pagoda','Chrám','Diamant','Most','Pevnost','Želva','Dva vrcholy','Kříž','Labyrint','Terasy'],
+    en:['Pagoda','Temple','Diamond','Bridge','Fortress','Turtle','Twin Peaks','Cross','Labyrinth','Terraces'],
+    de:['Pagode','Tempel','Diamant','Brücke','Festung','Schildkröte','Zwillingsgipfel','Kreuz','Labyrinth','Terrassen'],
+    es:['Pagoda','Templo','Diamante','Puente','Fortaleza','Tortuga','Cumbres gemelas','Cruz','Laberinto','Terrazas'],
+    ja:['五重塔','寺院','ダイヤモンド','橋','要塞','亀','双峰','十字','迷宮','段丘'],
+    ar:['الباغودا','المعبد','الماسة','الجسر','الحصن','السلحفاة','القمتان','الصليب','المتاهة','المصاطب']
+  };
+  for (const [language, labels] of Object.entries(names)) {
+    ids.forEach((id,index) => { ArcadeTranslations[language]['mahjong.layout.'+id] = labels[index]; });
+  }
+})();
+
 /* Kakuro board variants share the application's locale dictionaries. */
 (function () {
   const additions = {

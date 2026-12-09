@@ -34,7 +34,53 @@
     return [...rows].sort((a,b)=>a[0]-b[0]).map(([y,xs])=>({y,xs:xs.sort((a,b)=>a-b)}));
   };
   const pyramids=build('five-pyramids',[pyramidRows(0),pyramidRows(1)]);
-  const layouts=Object.freeze([classic,mountain,butterfly,castle,pyramids]);
+  const pagoda=build('pagoda',[
+    centered([14,10,12,8,10,6,8,4],14),
+    centered([8,6,6,4,4,2],14,1),centered([4,2],14,2)
+  ]);
+  const temple=build('temple',[
+    centered(Array(8).fill(10),10),centered(Array(4).fill(8),10,2),centered([4,4],10,3)
+  ]);
+  const diamond=build('diamond',[
+    centered([2,4,6,8,10,12,10,8,6,4,2],12),
+    centered([2,4,6,8,6,4,2],12,2),centered([2,4,2],12,4)
+  ]);
+  const bridge=build('bridge',[
+    Array.from({length:8},(_,y)=>({y,xs:y<2||y>5?range(0,12):[0,1,2,3,8,9,10,11]})),
+    Array.from({length:8},(_,y)=>({y,xs:[0,1,10,11]})),
+    [0,7].map(y=>({y,xs:[0,1,10,11]}))
+  ]);
+  const fortress=build('fortress',[
+    centered(Array(10).fill(12),12),
+    Array.from({length:10},(_,y)=>({y,xs:y<2||y>7?range(0,12):[0,1,10,11]})),
+    [0,1,8,9].map(y=>({y,xs:[0,1,10,11]}))
+  ]);
+  const turtle=build('turtle',[
+    centered([4,8,10,12,12,12,12,10,8,4],12),
+    centered([6,8,8,8,8,6],12,2),centered([4,4],12,4)
+  ]);
+  const twinPeaks=build('twin-peaks',[
+    centered(Array(8).fill(12),12),
+    range(1,6).map(y=>({y,xs:[1,2,3,4,7,8,9,10]})),
+    range(2,4).map(y=>({y,xs:[2,3,8,9]})),
+    [3,4].map(y=>({y,xs:[2,3,8,9]}))
+  ]);
+  const cross=build('cross',[
+    centered([4,4,4,12,12,12,12,4,4,4],12),
+    centered([2,2,8,8,8,8,2,2],12,1),centered([4,4],12,4)
+  ]);
+  const labyrinth=build('labyrinth',[
+    Array.from({length:10},(_,y)=>({y,xs:y<2||y>7?range(0,12):y<4?[0,1,10,11]:y<6?[0,1,4,5,6,7,10,11]:[0,1,4,5,10,11]})),
+    [0,1,8,9].map(y=>({y,xs:range(2,8)}))
+  ]);
+  const terraces=build('terraces',[
+    centered(Array(8).fill(14),14),centered(Array(6).fill(12),14,1),
+    centered(Array(4).fill(10),14,2),centered([8,8],14,3)
+  ]);
+  const layouts=Object.freeze([
+    classic,mountain,butterfly,castle,pyramids,pagoda,temple,diamond,bridge,
+    fortress,turtle,twinPeaks,cross,labyrinth,terraces
+  ].sort((a,b)=>a.tiles.length-b.tiles.length));
   const getLayout=(id='classic')=>layouts.find(layout=>layout.id===id)||null;
   const constraints=new Map(layouts.map(layout=>{
     const position=new Map(layout.tiles.map(tile=>[`${tile.z}:${tile.y}:${tile.x}`,tile.id]));
