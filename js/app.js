@@ -29,7 +29,7 @@
     return legacy;
   }
   createApp({
-    components: { SudokuGame, MahjongGame, MahjongArt, MahjongTileFrame, KakuroGame },
+    components: { GameToolbar, SudokuGame, MahjongGame, MahjongArt, MahjongTileFrame, KakuroGame },
     setup() {
       const appVersion = ArcadeVersion;
       const appCommit = ref('');
@@ -199,11 +199,12 @@
         document.querySelector('meta[name="description"]').content = t('meta.description');
       }, { immediate: true });
       const board = ref(Array(boardSize.value * boardSize.value).fill(0));
-      const guideVisible = ref(true);
+      const guideVisible = ref(true), childDialogOpen = ref(false);
       const expanded = ref(false), expandedBoardSize = ref(500), playPage = ref(null);
       const guidePanelTop = ref(76);
+      function activePlayPage() { return playPage.value || document.querySelector('main.play-page'); }
       function updateGuidePosition() {
-        const button = playPage.value?.querySelector('.guide-toggle');
+        const button = activePlayPage()?.querySelector('.guide-toggle');
         if (!button) return;
         guidePanelTop.value = Math.max(12, Math.min(button.getBoundingClientRect().bottom + 12, window.innerHeight - 180));
       }
@@ -262,7 +263,7 @@
         updateGuidePosition();
         rememberAnimationViewport();
         cancelExpandedAnimation();
-        const area = playPage.value?.querySelector('.game-area');
+        const area = activePlayPage()?.querySelector('.game-area');
         const before = area?.getBoundingClientRect();
         cancelGuideLayoutAnimation();
         const version = guideLayoutVersion;
@@ -293,13 +294,36 @@
         }
       } catch { /* Invalid or unavailable settings use the default view. */ }
       function rememberGameView() {
-        if (!viewReady || page.value !== 'game') return;
+        if (!viewReady || page.value === 'menu') return;
         gameViews[activeGame.value] = { expanded: expanded.value, guideVisible: guideVisible.value, previousGuideVisible };
         try { localStorage.setItem(VIEWS_KEY, JSON.stringify(gameViews)); } catch { /* Keep view settings for the current page session. */ }
       }
+      function sizeUnifiedBoard(main) {
+        const layout=main.querySelector('.unified-game-layout'),area=main.querySelector('.unified-game-area');
+        const board=area?.querySelector('.sudoku-board,.kakuro-board,.mahjong-board');
+        if(!layout||!area||!board)return;
+        const number=value=>parseFloat(value)||0,style=getComputedStyle(main);
+        const children=[...main.children].filter(child=>getComputedStyle(child).display!=='none');
+        const otherHeight=children.filter(child=>child!==layout).reduce((total,child)=>{const cs=getComputedStyle(child);return total+child.getBoundingClientRect().height+number(cs.marginTop)+number(cs.marginBottom);},0);
+        const width=Math.max(1,main.clientWidth-number(style.paddingLeft)-number(style.paddingRight));
+        const height=Math.max(1,main.clientHeight-number(style.paddingTop)-number(style.paddingBottom)-otherHeight-number(style.rowGap)*Math.max(0,children.length-1));
+        const ratio=getComputedStyle(board).aspectRatio.split('/').map(number),aspect=ratio[0]/(ratio[1]||1)||1;
+        let boardWidth,areaWidth,sidebar=0;
+        if(window.innerWidth>window.innerHeight){
+          sidebar=Math.max(180,Math.min(280,width*.25));
+          boardWidth=Math.max(1,Math.floor(Math.min(width-sidebar-16,height*aspect)));areaWidth=boardWidth+sidebar+16;
+        }else{
+          const reserved=[...area.children].filter(child=>!child.classList.contains('unified-board-wrap')).reduce((total,child)=>{const cs=getComputedStyle(child);return cs.display==='none'?total:total+child.getBoundingClientRect().height+number(cs.marginTop)+number(cs.marginBottom);},0);
+          boardWidth=Math.max(1,Math.floor(Math.min(width,(height-reserved-24)*aspect)));areaWidth=width;
+        }
+        for(const [key,value]of Object.entries({'--unified-board-width':boardWidth,'--unified-area-width':areaWidth,'--unified-area-height':height,'--unified-sidebar-width':sidebar})){
+          const next=Math.round(value)+'px';if(main.style.getPropertyValue(key)!==next)main.style.setProperty(key,next);
+        }
+      }
       function sizeExpandedBoard() {
-        if (!expanded.value || !playPage.value) return;
-        const main = playPage.value;
+        const main = activePlayPage();
+        if (!expanded.value || !main) return;
+        if (page.value !== 'game') { sizeUnifiedBoard(main); return; }
         const area = main.querySelector('.game-area');
         const topbar = main.querySelector('.play-topbar');
         if (!area || !topbar) return;
@@ -315,14 +339,13 @@
       }
       async function toggleExpanded() {
         rememberAnimationViewport();
-        const main = playPage.value;
-        const boardWrap = main?.querySelector('.board-wrap');
+        const main = activePlayPage();
+        const boardWrap = main?.querySelector('.board-wrap,.unified-board-wrap');
         const before = boardWrap?.getBoundingClientRect();
         cancelExpandedAnimation();
         const version = expandedAnimationVersion;
         cancelGuideLayoutAnimation();
-        stopAnimation();
-        if (!overlay.value) checkEnd();
+        if (page.value === 'game') { stopAnimation(); if (!overlay.value) checkEnd(); }
         expanded.value = !expanded.value;
         if (expanded.value) { previousGuideVisible = guideVisible.value; guideVisible.value = false; }
         else guideVisible.value = previousGuideVisible;
@@ -344,7 +367,7 @@
               { transformOrigin: '0 0', transform: `translate(${before.left - after.left}px, ${before.top - after.top}px) scale(${scale})` },
               { transformOrigin: '0 0', transform: 'translate(0, 0) scale(1)' }
             ], { duration: 280, easing: 'cubic-bezier(.22,.61,.36,1)' }));
-            const heading = main.querySelector('.game-heading');
+            const heading = main.querySelector('.game-heading,.unified-heading');
             if (heading) expandedAnimations.push(heading.animate([
               { opacity: 0.45, transform: 'translateY(6px)' }, { opacity: 1, transform: 'translateY(0)' }
             ], { duration: 280, easing: 'ease-out' }));
@@ -355,14 +378,15 @@
         }
         focusBoard();
       }
-      watch([expanded, isSpeedy, language], async () => {
+      watch([expanded, isSpeedy, language, page, activeGame], async () => {
         document.getElementById('app').classList.toggle('expanded-mode', expanded.value);
         await nextTick();
         expandedObserver?.disconnect();
-        if (!expanded.value || !playPage.value || !expandedObserver) return;
-        const main = playPage.value;
+        if (!expanded.value || !activePlayPage() || !expandedObserver) return;
+        const main = activePlayPage();
         expandedObserver.observe(main);
-        main.querySelectorAll('.play-topbar, .game-area > :not(.board-wrap)').forEach(element => expandedObserver.observe(element));
+        const observed=page.value === 'game' ? '.play-topbar, .game-area > :not(.board-wrap)' : '.play-topbar,.unified-preferences,.unified-heading,.unified-controls,.unified-board-wrap';
+        main.querySelectorAll(observed).forEach(element => expandedObserver.observe(element));
         sizeExpandedBoard();
       }, { flush: 'post' });
       const sound = createArcadeAudio();
@@ -620,7 +644,13 @@
           if (!event.repeat && audioAvailable) toggleSound();
           return;
         }
-        if (page.value !== 'game') return;
+        if (page.value !== 'game') {
+          if (page.value === 'menu') return;
+          if (key === 'f') { event.preventDefault(); if (!event.repeat) toggleExpanded(); }
+          else if (key === 'h') { event.preventDefault(); if (!event.repeat) toggleGuide(); }
+          else if (key === 'escape' && expanded.value && !childDialogOpen.value) { event.preventDefault(); toggleExpanded(); }
+          return;
+        }
         if (key === 'h') {
           event.preventDefault();
           if (!event.repeat) toggleGuide();
@@ -686,9 +716,9 @@
         rememberGameView();
         viewReady = false;
         page.value = ['sudoku','mahjong','kakuro'].includes(selectedGame?.id) ? selectedGame.id : selectedGame ? 'game' : 'menu';
-        if (!selectedGame || ['sudoku','mahjong','kakuro'].includes(selectedGame.id)) expanded.value = false;
+        if (!selectedGame) expanded.value = false;
         if (selectedGame && selectedGame.id !== activeGame.value) activateGame(selectedGame.id);
-        if (selectedGame && !['sudoku','mahjong','kakuro'].includes(selectedGame.id)) {
+        if (selectedGame) {
           const view = gameViews[selectedGame.id];
           expanded.value = view?.expanded ?? false;
           guideVisible.value = view?.guideVisible ?? true;
@@ -778,7 +808,7 @@
         window.removeEventListener('hashchange', navigate); window.removeEventListener('keydown', onKey);
       });
       function tileClass(value) { return value ? `tile-${Math.min(value, 2048)}` : 'tile-empty'; }
-      return { kakuroCells: KakuroRules.cells, refreshKakuro, refreshMahjong, sudokuBestTimes, formatDuration, refreshSudoku, sudokuEffect, boardSize, appVersion, appCommit, palettes, palette, paletteMenuOpen, palettePicker, paletteMenuButton, togglePaletteMenu, setPalette, onPalettePickerBlur, enterOptionsMenu, leaveOptionsMenu, cancelOptionsMenuAnimation, guidePanelTop, enterGuide, leaveGuide, cancelGuidePanelAnimation, toggleGuide, guideLeaveStyle, languageMenuOpen, languagePicker, languageMenuButton, toggleLanguageMenu, onLanguagePickerBlur, shortcutTitle, expanded, expandedBoardSize, playPage, toggleExpanded, isSpeedy, remainingMs, timeBudgetMs, timeLabel, timeFraction, games, activeGame, gameStates, formatTile, guideVisible, soundEnabled, audioAvailable, toggleSound, language, languages, setLanguage, t, plural, page, board, score, best, moves, previous, spawned, animating, motionTiles, merged, motionLayer, overlay, overlayTitle, announcement, hasSavedGame,
+      return { childDialogOpen, kakuroCells: KakuroRules.cells, refreshKakuro, refreshMahjong, sudokuBestTimes, formatDuration, refreshSudoku, sudokuEffect, boardSize, appVersion, appCommit, palettes, palette, paletteMenuOpen, palettePicker, paletteMenuButton, togglePaletteMenu, setPalette, onPalettePickerBlur, enterOptionsMenu, leaveOptionsMenu, cancelOptionsMenuAnimation, guidePanelTop, enterGuide, leaveGuide, cancelGuidePanelAnimation, toggleGuide, guideLeaveStyle, languageMenuOpen, languagePicker, languageMenuButton, toggleLanguageMenu, onLanguagePickerBlur, shortcutTitle, expanded, expandedBoardSize, playPage, toggleExpanded, isSpeedy, remainingMs, timeBudgetMs, timeLabel, timeFraction, games, activeGame, gameStates, formatTile, guideVisible, soundEnabled, audioAvailable, toggleSound, language, languages, setLanguage, t, plural, page, board, score, best, moves, previous, spawned, animating, motionTiles, merged, motionLayer, overlay, overlayTitle, announcement, hasSavedGame,
         storageAvailable, boardElement, dialogPrimary, pointerStart, format, tileClass, move, undo, newGame,
         requestNew, continueGame, dismissOverlay, trapDialogFocus, onBoardKey, onPointerDown, onPointerUp, onPointerCancel };
     }

@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Shared game controls</title></head><body><pre id="results">RUNNING</pre><iframe id="preview" src="../index.html" style="width:1440px;height:1000px;border:0" title="Arcade under test"></iframe><script>
+'use strict';const frame=document.getElementById('preview'),lines=[];let failures=0;
+const pause=(ms=90)=>new Promise(resolve=>setTimeout(resolve,ms));const check=(name,ok)=>{lines.push(`${ok?'PASS':'FAIL'} ${name}`);if(!ok)failures++;};
+frame.addEventListener('load',async()=>{
+ const win=frame.contentWindow;let doc=frame.contentDocument,originals=[];
+ const reload=async()=>{await new Promise(resolve=>{frame.addEventListener('load',resolve,{once:true});win.location.reload();});await pause(320);doc=frame.contentDocument;};
+ const press=(key,target=doc.querySelector('.play-topbar .back-link'))=>target.dispatchEvent(new win.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+ const signature=key=>{const state=JSON.parse(win.localStorage.getItem(key));if(state)delete state.elapsedMs;return JSON.stringify(state);};
+ try{
+  await pause();originals=Object.keys(win.localStorage).filter(key=>key.startsWith('little-arcade.')).map(key=>[key,win.localStorage.getItem(key)]);
+  win.location.hash='#/';await pause();Object.keys(win.localStorage).filter(key=>key.startsWith('little-arcade.')).forEach(key=>win.localStorage.removeItem(key));
+  const seed={board:[2,2,...Array(14).fill(0)],score:0,moves:1,won:false,continued:false,previous:null};
+  win.localStorage.setItem('little-arcade.2048.v1',JSON.stringify(seed));win.localStorage.setItem('little-arcade.2048-speedy.v1',JSON.stringify({...seed,timerStarted:false,remainingMs:2000,timeBudgetMs:2000}));win.localStorage.setItem('little-arcade.2048-extended.v1',JSON.stringify({...seed,board:[2,2,...Array(23).fill(0)]}));
+  const sudoku=win.SudokuRules.generate();win.localStorage.setItem('little-arcade.sudoku.v1',JSON.stringify({puzzle:sudoku.puzzle,values:sudoku.puzzle,notes:Array(81).fill(0),difficulty:'medium',elapsedMs:1000}));
+  const kakuro=win.KakuroRules.generate();win.localStorage.setItem('little-arcade.kakuro.v1',JSON.stringify({...kakuro,values:kakuro.givens,notes:Array(49).fill(0)}));
+  const mahjong=win.MahjongRules.generate();win.localStorage.setItem('little-arcade.mahjong.v1',JSON.stringify({layout:'classic',types:mahjong.types,history:[],set:'classic'}));
+  await reload();doc.querySelector('[data-language="en"]').click();await pause();
+  let originalIcons;
+  for(const [id,route,key]of [['classic','#/2048','little-arcade.2048.v1'],['speedy','#/2048-speedy','little-arcade.2048-speedy.v1'],['extended','#/2048-extended','little-arcade.2048-extended.v1'],['sudoku','#/sudoku','little-arcade.sudoku.v1'],['kakuro','#/kakuro','little-arcade.kakuro.v1'],['mahjong','#/mahjong','little-arcade.mahjong.v1']]){
+   frame.style.width='1440px';frame.style.height='1000px';win.location.hash=route;await pause(320);
+   const controls=[doc.querySelector('.play-topbar .back-link'),...doc.querySelectorAll('.play-topbar .topbar-actions button')],icons=controls.map(button=>button.querySelector('svg')?.innerHTML);
+   if(!originalIcons)originalIcons=icons;
+   check(`${id} uses the same four SVG controls as 2048`,controls.length===4&&JSON.stringify(icons)===JSON.stringify(originalIcons)&&controls.every(button=>!!button.querySelector('svg')&&button.textContent.trim()===''));
+   check(`${id} tooltips and accessible shortcuts match N, F and H`,['N','F','H'].every((shortcut,i)=>controls[i+1].getAttribute('title').endsWith('('+shortcut+')')&&controls[i+1].getAttribute('aria-keyshortcuts')===shortcut));
+   const before=signature(key),guideBefore=doc.querySelector('.guide-toggle').getAttribute('aria-expanded');press('h');await pause(320);check(`${id} H toggles help exactly once`,doc.querySelector('.guide-toggle').getAttribute('aria-expanded')!==guideBefore);press('h');await pause(320);
+   doc.querySelector('.fullscreen-button').click();await pause(360);
+   check(`${id} fullscreen hides branding and preserves the game`,doc.getElementById('app').classList.contains('expanded-mode')&&doc.querySelector('.fullscreen-button').getAttribute('aria-pressed')==='true'&&win.getComputedStyle(doc.querySelector('footer')).display==='none'&&signature(key)===before);
+   for(const [width,height]of [[1440,1000],[1024,768],[768,1024],[390,844],[320,740],[844,390],[568,320]]){
+    frame.style.width=width+'px';frame.style.height=height+'px';win.dispatchEvent(new win.Event('resize'));await pause(220);
+    const board=doc.querySelector('.board,.sudoku-board,.kakuro-board,.mahjong-board').getBoundingClientRect(),bar=doc.querySelector('.play-topbar').getBoundingClientRect();
+    check(`${id} board fits fullscreen at ${width}x${height}`,board.left>=-1&&board.right<=win.innerWidth+1&&board.top>=bar.bottom-1&&board.bottom<=win.innerHeight+1&&board.width>0&&board.height>0);
+    if(['sudoku','kakuro'].includes(id)&&width>height)check(`${id} landscape number pad keeps usable touch targets at ${width}x${height}`,[...doc.querySelectorAll('.sudoku-digits button')].every(button=>{const rect=button.getBoundingClientRect();return rect.width>=44&&rect.height>=44;}));
+    const buttons=[...doc.querySelectorAll('.play-topbar .topbar-button,.global-controls .icon-button,.global-controls>.sound-button')].map(button=>button.getBoundingClientRect());
+    check(`${id} toolbar remains reachable without overlap at ${width}x${height}`,buttons.length===7&&buttons.every(rect=>rect.width>=40&&rect.height>=40&&rect.left>=-1&&rect.right<=win.innerWidth+1)&&buttons.every((a,i)=>buttons.slice(i+1).every(b=>a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5)));
+   }
+   if(id==='kakuro'||id==='mahjong'){
+    const layouts=id==='kakuro'?win.KakuroRules.layouts:win.MahjongRules.layouts;
+    for(const variant of layouts){
+     if(id==='kakuro'){const select=doc.querySelector('.kakuro-variant-select select');select.value=variant.id;select.dispatchEvent(new win.Event('change',{bubbles:true}));await pause();}
+     else{doc.querySelector('.new-game-button').click();await pause();const select=doc.querySelector('.mahjong-dialog-layout select');select.value=variant.id;select.dispatchEvent(new win.Event('change',{bubbles:true}));await pause();doc.querySelector('.mahjong-dialog .primary-button').click();await pause();}
+     for(const [width,height]of [[390,844],[1024,768]]){
+      frame.style.width=width+'px';frame.style.height=height+'px';win.dispatchEvent(new win.Event('resize'));await pause(220);
+      const board=doc.querySelector('.kakuro-board,.mahjong-board'),bounds=board.getBoundingClientRect(),ratio=win.getComputedStyle(board).aspectRatio.split('/').map(Number);
+      check(`${id} ${variant.id} preserves its ratio and fits ${width}x${height} fullscreen`,bounds.left>=-1&&bounds.right<=win.innerWidth+1&&bounds.bottom<=win.innerHeight+1&&Math.abs(bounds.width/bounds.height-ratio[0]/ratio[1])<.03);
+     }
+    }
+   }
+   frame.style.width='1024px';frame.style.height='768px';win.dispatchEvent(new win.Event('resize'));await pause(220);
+   press('h');await pause(320);const help=doc.querySelector('.game-guide,.unified-guide');check(`${id} fullscreen help floats above the board and can be closed`,doc.querySelector('.guide-toggle').getAttribute('aria-expanded')==='true'&&win.getComputedStyle(help).position==='fixed'&&win.getComputedStyle(help.querySelector('.guide-close')).display!=='none');help.querySelector('.guide-close').click();await pause(320);
+   press('n');await pause(120);check(`${id} N opens a restart confirmation`,!!doc.querySelector('.board-overlay[role="dialog"]'));
+   press('Escape',doc.activeElement);await pause(120);check(`${id} Escape cancels the dialog before leaving fullscreen`,!doc.querySelector('.board-overlay[role="dialog"]')&&doc.getElementById('app').classList.contains('expanded-mode'));
+   doc.querySelector('.play-topbar .back-link').click();await pause(160);check(`${id} returning to menu restores the normal app header`,!doc.getElementById('app').classList.contains('expanded-mode')&&!!doc.querySelector('.menu-page'));
+   win.location.hash=route;await pause(320);check(`${id} remembers fullscreen when reopened`,doc.getElementById('app').classList.contains('expanded-mode'));
+   await reload();check(`${id} remembers fullscreen after reload`,doc.getElementById('app').classList.contains('expanded-mode')&&doc.querySelector('.fullscreen-button').getAttribute('aria-pressed')==='true');
+   press('f');await pause(320);check(`${id} F restores the normal view and previous help setting`,!doc.getElementById('app').classList.contains('expanded-mode')&&doc.querySelector('.guide-toggle').getAttribute('aria-expanded')===guideBefore);
+   win.location.hash='#/';await pause();
+  }
+ }catch(error){failures++;lines.push('FAIL '+error.stack);}
+ finally{win.location.hash='#/';await pause();Object.keys(win.localStorage).filter(key=>key.startsWith('little-arcade.')).forEach(key=>win.localStorage.removeItem(key));originals.forEach(([key,value])=>win.localStorage.setItem(key,value));document.getElementById('results').textContent=lines.join('\n')+'\nFailures: '+failures;}
+},{once:true});
+</script></body></html>

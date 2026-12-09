@@ -4,10 +4,11 @@
   const { ref, computed, onMounted, onUnmounted, nextTick, watch } = Vue;
   const KEY = 'little-arcade.sudoku.v1', COMPLETED_KEY = 'little-arcade.sudoku.completed', TIMES_KEY = 'little-arcade.sudoku.best-times';
   root.SudokuGame = {
-    props: ['t', 'formatTile', 'language'], emits: ['change', 'effect'],
+    components: { GameToolbar },
+    props: ['t', 'formatTile', 'language', 'expanded', 'guideVisible', 'guideTop'], emits: ['change', 'effect', 'toggle-expanded', 'toggle-help', 'dialog-change'],
     setup(props, { emit }) {
       const difficulty = ref('medium'), puzzle = ref([]), values = ref([]), notes = ref([]);
-      const selected = ref(0), noteMode = ref(false), help = ref(true), confirmNew = ref(false), completed = ref(0), storageAvailable = ref(true), board = ref(null), primary = ref(null), nextDifficulty = ref('medium');
+      const selected = ref(0), noteMode = ref(false), help = computed(() => props.guideVisible !== false), confirmNew = ref(false), completed = ref(0), storageAvailable = ref(true), board = ref(null), primary = ref(null), nextDifficulty = ref('medium');
       const history = ref([]);
       const errors = computed(() => SudokuRules.conflicts(values.value));
       const solved = computed(() => values.value.length === 81 && values.value.every(Boolean) && errors.value.size === 0);
@@ -15,6 +16,7 @@
       const editable = computed(() => !puzzle.value[selected.value]);
       const clock = createSudokuClock(), elapsedMs = ref(0), bestTimes = ref({}), victoryVisible = ref(false), newRecord = ref(false);
       const dialogOpen = computed(() => confirmNew.value || victoryVisible.value);
+      watch(dialogOpen, value => emit('dialog-change', value), { immediate: true, flush: 'sync' });
       let mounted = false, interval = null, lastSavedTime = 0;
       try {
         const times = JSON.parse(localStorage.getItem(TIMES_KEY));
@@ -84,7 +86,6 @@
           if (['enter', 'escape', 'backspace'].includes(key)) { event.preventDefault(); if (!event.repeat) key === 'enter' ? fresh() : cancelNew(); }
           return;
         }
-        if (key === 'h') { event.preventDefault(); if (!event.repeat) help.value = !help.value; return; }
         if (!event.target.closest('.sudoku-page')) return;
         const directions = { arrowleft: -1, arrowright: 1, arrowup: -9, arrowdown: 9 };
         if (key in directions) { event.preventDefault(); focusCell((selected.value + directions[key] + 81) % 81); }
@@ -101,6 +102,7 @@
         nextTick(() => dialogOpen.value ? primary.value?.focus() : focusCell(selected.value));
       });
       onUnmounted(() => {
+        emit('dialog-change', false);
         mounted = false; clock.pause(); persist(); clearInterval(interval); window.removeEventListener('keydown', key);
         document.removeEventListener('visibilitychange', onVisibilityChange); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', updateClock);
       });
@@ -113,14 +115,11 @@
       return { elapsedMs, bestTimes, victoryVisible, newRecord, dialogOpen, formatTime, difficulty, puzzle, values, notes, selected, noteMode, help, confirmNew, completed, storageAvailable, history, board, primary, nextDifficulty, errors, solved, filled, editable, fresh, focusCell, enter, undo, requestNew, cancelNew, trap, peers: SudokuRules.peers };
     },
     template: `
-      <main class="play-page sudoku-page">
-        <div class="play-topbar"><a class="back-link topbar-button icon-button" href="#/" :title="t('game.back')" :aria-label="t('game.back')"><svg class="back-arrow" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></a><div class="topbar-actions">
-          <button class="topbar-button icon-button sudoku-new" @click="requestNew" :title="t('game.new') + ' (N)'" :aria-label="t('game.new')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.4 6M20 4v7h-7"/></svg></button>
-          <button class="topbar-button icon-button" @click="help = !help" :aria-expanded="help" aria-controls="sudoku-help" :title="t(help ? 'guide.hide' : 'guide.show') + ' (H)'" :aria-label="t(help ? 'guide.hide' : 'guide.show')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 3H20v19H6.5A2.5 2.5 0 0 1 4 19.5v-14A2.5 2.5 0 0 1 6.5 3Z"/><path d="M8 7h8M8 11h6M8 3v14"/></svg></button>
-        </div></div>
-        <div class="sudoku-layout"><section aria-labelledby="sudoku-title">
-          <div class="sudoku-heading"><div><p class="eyebrow">{{ t('card.category') }}</p><h1 id="sudoku-title">Sudoku</h1><p>{{ t('sudoku.' + difficulty) }}</p></div><div class="scores"><div><span>{{ t('sudoku.filled') }}</span><strong>{{ formatTile(filled) }}/{{ formatTile(81) }}</strong></div><div class="sudoku-time"><span>{{ t('sudoku.time') }}</span><strong dir="ltr">{{ formatTime(elapsedMs) }}</strong></div></div></div>
-          <div class="sudoku-wrap"><div ref="board" class="sudoku-board" role="group" :aria-label="t('sudoku.board')" :inert="dialogOpen">
+      <main class="play-page sudoku-page unified-game-page" :style="{'--guide-top':(guideTop||76)+'px'}">
+        <game-toolbar :t="t" :expanded="expanded" :guide-visible="help" guide-id="sudoku-help" new-class="sudoku-new" @new-game="requestNew" @fullscreen="$emit('toggle-expanded')" @help="$emit('toggle-help')"></game-toolbar>
+        <div class="sudoku-layout unified-game-layout" :class="{'guide-hidden':!help}"><section class="game-area unified-game-area" aria-labelledby="sudoku-title">
+          <div class="sudoku-heading unified-heading"><div><p class="eyebrow">{{ t('card.category') }}</p><h1 id="sudoku-title">Sudoku</h1><p>{{ t('sudoku.' + difficulty) }}</p></div><div class="scores"><div><span>{{ t('sudoku.filled') }}</span><strong>{{ formatTile(filled) }}/{{ formatTile(81) }}</strong></div><div class="sudoku-time"><span>{{ t('sudoku.time') }}</span><strong dir="ltr">{{ formatTime(elapsedMs) }}</strong></div></div></div>
+          <div class="sudoku-wrap unified-board-wrap"><div ref="board" class="sudoku-board" role="group" :aria-label="t('sudoku.board')" :inert="dialogOpen">
             <button v-for="(value, index) in values" :key="index" class="sudoku-cell" :class="{ given: puzzle[index], selected: selected === index, related: peers[selected]?.includes(index), matching: value && value === values[selected], conflict: errors.has(index), 'block-right': index % 9 === 2 || index % 9 === 5, 'block-bottom': Math.floor(index / 9) === 2 || Math.floor(index / 9) === 5 }" :tabindex="selected === index ? 0 : -1" :aria-label="t('game.cell', { row: formatTile(Math.floor(index / 9) + 1), column: formatTile(index % 9 + 1), value: value ? formatTile(value) : t('game.empty') }) + (puzzle[index] ? ', ' + t('sudoku.given') : '')" :aria-pressed="selected === index" @focus="selected = index" @click="focusCell(index)">
               <span v-if="value">{{ formatTile(value) }}</span><span v-else class="sudoku-notes" aria-hidden="true"><span v-for="digit in 9" :key="digit">{{ notes[index] & (1 << (digit - 1)) ? formatTile(digit) : '' }}</span></span>
             </button>
@@ -129,12 +128,12 @@
             <h2>{{ t(victoryVisible ? 'sudoku.victoryTitle' : 'dialog.restart.title') }}</h2><p v-if="victoryVisible">{{ t('sudoku.victoryTime', { time: formatTime(elapsedMs) }) }}</p><p v-if="victoryVisible && newRecord" class="sudoku-new-record">{{ t('sudoku.newRecord') }}</p><label>{{ t('sudoku.difficulty') }} <select v-model="nextDifficulty"><option v-for="level in ['easy','medium','hard']" :value="level" :key="level">{{ t('sudoku.' + level) }}</option></select></label>
             <button ref="primary" class="primary-button" @click="fresh">{{ t('dialog.start') }}</button><button class="text-button" @click="cancelNew">{{ t(victoryVisible ? 'sudoku.viewBoard' : 'sudoku.cancel') }}</button>
           </div></div>
-          <p class="sudoku-status" aria-live="polite">{{ solved ? t('sudoku.won') : errors.size ? t('sudoku.conflict') : t('sudoku.select') }}</p>
+          <div class="unified-controls"><p class="sudoku-status" aria-live="polite">{{ solved ? t('sudoku.won') : errors.size ? t('sudoku.conflict') : t('sudoku.select') }}</p>
           <div class="sudoku-digits" :inert="dialogOpen"><button v-for="digit in 9" :key="digit" class="topbar-button" :disabled="!editable || solved" @click="enter(digit)" :aria-label="t('sudoku.enter', { value: formatTile(digit) })">{{ formatTile(digit) }}</button></div>
           <div class="sudoku-tools" :inert="dialogOpen"><button class="topbar-button" :disabled="!editable || solved" @click="enter(0)">{{ t('sudoku.erase') }}</button><button class="topbar-button" :aria-pressed="noteMode" @click="noteMode = !noteMode" :title="t('sudoku.notes') + ' (P)'">{{ t('sudoku.notes') }}</button><button class="topbar-button" :disabled="!history.length || solved" @click="undo">{{ t('game.undo') }}</button></div>
           <section class="sudoku-records" :aria-label="t('sudoku.bestTimes')"><h2>{{ t('sudoku.bestTimes') }}</h2><dl><div v-for="level in ['easy','medium','hard']" :key="level" :data-record-level="level"><dt>{{ t('sudoku.' + level) }}</dt><dd dir="ltr">{{ formatTime(bestTimes[level]) }}</dd></div></dl></section>
           <p v-if="!storageAvailable" class="save-note">{{ t('sudoku.storage') }}</p>
-        </section><aside v-show="help" id="sudoku-help" class="sudoku-help"><h2>{{ t('sudoku.helpTitle') }}</h2><p>{{ t('sudoku.rules') }}</p><p>{{ t('sudoku.controls') }}</p><p>{{ t('sudoku.notesHelp') }}</p><p>{{ t('sudoku.unique') }}</p><p>{{ t('sudoku.completed') }}: {{ formatTile(completed) }}</p></aside></div>
+        </div></section><Transition name="unified-guide"><aside v-show="help" id="sudoku-help" class="sudoku-help unified-guide" :inert="!help" :aria-hidden="!help"><button type="button" class="guide-close topbar-button icon-button" :aria-label="t('guide.hide')" :title="t('guide.hide')+' (H)'" @click="$emit('toggle-help')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><h2>{{ t('sudoku.helpTitle') }}</h2><p>{{ t('sudoku.rules') }}</p><p>{{ t('sudoku.controls') }}</p><p>{{ t('sudoku.notesHelp') }}</p><p>{{ t('sudoku.unique') }}</p><p>{{ t('sudoku.completed') }}: {{ formatTile(completed) }}</p></aside></Transition></div>
       </main>`
   };
 })(globalThis);

@@ -36,7 +36,7 @@
       check('Manifest includes regular and maskable installation icons', manifest.icons.some(icon => icon.sizes === '192x192') && manifest.icons.some(icon => icon.sizes === '512x512' && icon.purpose === 'maskable'));
       const cache = await caches.open(`${prefix}v1`);
       const resources = await cache.keys();
-      check('The entire application shell is precached', resources.length === 24 && (await cache.match(new URL('js/app.js', root)))?.ok && (await cache.match(new URL('js/version.js', root)))?.ok);
+      check('The entire application shell is precached', resources.length === 25 && (await cache.match(new URL('js/app.js', root)))?.ok && (await cache.match(new URL('js/version.js', root)))?.ok);
       const unrelated = 'pwa-test-unrelated'; await caches.open(unrelated);
       const keys = ['little-arcade.2048.v1', 'little-arcade.2048-speedy.v1'];
       const initial = keys.map(key => frame.contentWindow.localStorage.getItem(key));
@@ -75,6 +75,9 @@
       check('Extended saves valid 25-cell moves offline', JSON.parse(frame.contentWindow.localStorage.getItem(extendedSaveKey)).board.length === 25);
       await loadApp('./?mahjong-offline=1#/mahjong');
       await until(() => frame.contentDocument.querySelectorAll('.mahjong-tile').length === 80);
+      frame.contentDocument.querySelector('.fullscreen-button').click(); await pause();
+      check('mahjong shared fullscreen toolbar works offline', frame.contentDocument.getElementById('app').classList.contains('expanded-mode') && frame.contentDocument.querySelector('.fullscreen-button').getAttribute('aria-pressed') === 'true');
+      frame.contentDocument.querySelector('.fullscreen-button').click(); await pause();
       check('Mahjong and all three tile sets are available offline', frame.contentDocument.querySelectorAll('.mahjong-set option').length === 3 && !!frame.contentWindow.MahjongRules);
       const mahjongButtons = frame.contentDocument.querySelectorAll('.mahjong-actions button');
       mahjongButtons[0].click(); await pause();
@@ -93,6 +96,9 @@
       check('Mahjong restores its selected layout after a fresh offline navigation', frame.contentDocument.querySelectorAll('.mahjong-tile').length === frame.contentWindow.MahjongRules.getLayout('five-pyramids').tiles.length);
       await loadApp('./?kakuro-offline=1#/kakuro');
       await until(() => frame.contentDocument.querySelectorAll('.kakuro-cell').length === 20);
+      frame.contentDocument.querySelector('.fullscreen-button').click(); await pause();
+      check('kakuro shared fullscreen toolbar works offline', frame.contentDocument.getElementById('app').classList.contains('expanded-mode') && frame.contentDocument.querySelector('.fullscreen-button').getAttribute('aria-pressed') === 'true');
+      frame.contentDocument.querySelector('.fullscreen-button').click(); await pause();
       const kakuroKey = 'little-arcade.kakuro.v1';
       const kakuroState = JSON.parse(frame.contentWindow.localStorage.getItem(kakuroKey));
       const kakuroSolution = frame.contentWindow.KakuroRules.search(kakuroState.sums);
@@ -115,6 +121,9 @@
       check('Kakuro restores its active variant and original progress offline', Object.keys(restoredGames).length === 10 && restoredGames.classic.values[firstKakuroCell] === kakuroSolution.solution[firstKakuroCell]);
       await loadApp('./?sudoku-offline=1#/sudoku');
       await until(() => frame.contentDocument.querySelectorAll('.sudoku-cell').length === 81);
+      frame.contentDocument.querySelector('.fullscreen-button').click(); await pause();
+      check('sudoku shared fullscreen toolbar works offline', frame.contentDocument.getElementById('app').classList.contains('expanded-mode') && frame.contentDocument.querySelector('.fullscreen-button').getAttribute('aria-pressed') === 'true');
+      frame.contentDocument.querySelector('.fullscreen-button').click(); await pause();
       const sudokuKey = 'little-arcade.sudoku.v1';
       const sudokuState = JSON.parse(frame.contentWindow.localStorage.getItem(sudokuKey));
       const sudokuResult = frame.contentWindow.SudokuRules.search(sudokuState.puzzle);

@@ -50,9 +50,10 @@
   };
   root.MahjongTileFrame = tileFrame;
   root.MahjongGame = {
-    props:['t','formatTile'], emits:['change','effect'], components:{ MahjongArt:art, MahjongTileFrame:tileFrame },
+    props:['t','formatTile','expanded','guideVisible','guideTop'], emits:['change','effect','toggle-expanded','toggle-help','dialog-change'], components:{ GameToolbar, MahjongArt:art, MahjongTileFrame:tileFrame },
     setup(props,{emit}) {
-      const types=ref([]), history=ref([]), tileSet=ref('classic'), selected=ref(null), hinted=ref([]), help=ref(true), confirmNew=ref(false), primary=ref(null), gameBoard=ref(null), storageAvailable=ref(true), message=ref('');
+      const types=ref([]), history=ref([]), tileSet=ref('classic'), selected=ref(null), hinted=ref([]), help=computed(()=>props.guideVisible!==false), confirmNew=ref(false), primary=ref(null), gameBoard=ref(null), storageAvailable=ref(true), message=ref('');
+      watch(confirmNew,value=>emit('dialog-change',value),{immediate:true,flush:'sync'});
       const layoutId=ref('classic'),nextLayout=ref('classic'),layouts=MahjongRules.layouts;
       const activeLayout=computed(()=>MahjongRules.getLayout(layoutId.value));
       const geometry=computed(()=>{
@@ -104,7 +105,6 @@
         if(event.target.closest('select')) { if(confirmNew.value && key==='escape') { event.preventDefault(); cancelNew(); } return; }
         if(key==='n') { event.preventDefault(); if(!event.repeat) { if(confirmNew.value) fresh(); else requestNew(); } }
         else if(confirmNew.value && ['enter','escape','backspace'].includes(key)) { event.preventDefault(); if(!event.repeat) { if(key==='enter') fresh(); else cancelNew(); } }
-        else if(!confirmNew.value && key==='h') { event.preventDefault(); if(!event.repeat) help.value=!help.value; }
       }
       function trap(event) {
         const buttons=[...event.currentTarget.querySelectorAll('button,select')];
@@ -114,22 +114,22 @@
       watch(confirmNew,async value=>{ if(value) { await nextTick(); primary.value?.focus(); } });
       watch(tileSet,persist);
       onMounted(()=>{ persist(); window.addEventListener('keydown',onKey); focusTile(); });
-      onUnmounted(()=>window.removeEventListener('keydown',onKey));
+      onUnmounted(()=>{emit('dialog-change',false);window.removeEventListener('keydown',onKey);});
       return {layoutId,nextLayout,layouts,activeLayout,geometry,requestLayout,tileStyle,types,history,tileSet,selected,hinted,help,confirmNew,primary,gameBoard,storageAvailable,message,tiles,pairs,won,free,fresh,pick,undo,hint,requestNew,cancelNew,trap};
     },
-    template:`<main class="play-page mahjong-page">
-      <div class="play-topbar"><a class="topbar-button icon-button" href="#/" :title="t('game.back')" :aria-label="t('game.back')">←</a><div class="topbar-actions"><button class="topbar-button icon-button" @click="requestNew" :title="t('game.new')+' (N)'" :aria-label="t('game.new')" aria-keyshortcuts="N">↻</button><button class="topbar-button icon-button" @click="help=!help" :title="t(help?'guide.hide':'guide.show')+' (H)'" :aria-label="t(help?'guide.hide':'guide.show')" :aria-pressed="help" aria-keyshortcuts="H"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Zm0 0v15"/></svg></button></div></div>
-      <div class="mahjong-heading"><h1>Mahjong</h1><div class="scores"><div><span>{{t('mahjong.remaining')}}</span><strong>{{formatTile(tiles.length)}}</strong></div><div><span>{{t('mahjong.pairs')}}</span><strong>{{formatTile(pairs.length)}}</strong></div></div></div>
-      <div class="mahjong-preferences"><label class="mahjong-layout-select">{{t('mahjong.layout')}}<select v-model="nextLayout" :disabled="confirmNew" @change="requestLayout"><option v-for="option in layouts" :key="option.id" :value="option.id">{{t('mahjong.layout.'+option.id)}} · {{formatTile(option.tiles.length)}}</option></select></label><label class="mahjong-set">{{t('mahjong.set')}}<select v-model="tileSet" :disabled="confirmNew"><option v-for="set in ['classic','symbols','garden']" :key="set" :value="set">{{t('mahjong.set.'+set)}}</option></select></label></div>
-      <div class="mahjong-wrap">
+    template:`<main class="play-page mahjong-page unified-game-page" :style="{'--guide-top':(guideTop||76)+'px'}">
+      <game-toolbar :t="t" :expanded="expanded" :guide-visible="help" guide-id="mahjong-help" new-class="" @new-game="requestNew" @fullscreen="$emit('toggle-expanded')" @help="$emit('toggle-help')"></game-toolbar>
+      <div class="mahjong-preferences unified-preferences"><label class="mahjong-layout-select">{{t('mahjong.layout')}}<select v-model="nextLayout" :disabled="confirmNew" @change="requestLayout"><option v-for="option in layouts" :key="option.id" :value="option.id">{{t('mahjong.layout.'+option.id)}} · {{formatTile(option.tiles.length)}}</option></select></label><label class="mahjong-set">{{t('mahjong.set')}}<select v-model="tileSet" :disabled="confirmNew"><option v-for="set in ['classic','symbols','garden']" :key="set" :value="set">{{t('mahjong.set.'+set)}}</option></select></label></div>
+      <div class="unified-game-layout" :class="{'guide-hidden':!help}"><section class="game-area unified-game-area">      <div class="mahjong-heading unified-heading"><h1>Mahjong</h1><div class="scores"><div><span>{{t('mahjong.remaining')}}</span><strong>{{formatTile(tiles.length)}}</strong></div><div><span>{{t('mahjong.pairs')}}</span><strong>{{formatTile(pairs.length)}}</strong></div></div></div>
+      <div class="mahjong-wrap unified-board-wrap">
         <div ref="gameBoard" class="mahjong-board" :style="{aspectRatio:geometry.width+'/'+geometry.height}" role="group" :aria-label="t('mahjong.board')+' · '+t('mahjong.layout.'+layoutId)" :inert="confirmNew">
           <button v-for="tile in tiles" :key="tile.id" class="mahjong-tile" :class="{ 'is-free':free(tile.id), 'is-selected':selected===tile.id, 'is-hinted':hinted.includes(tile.id) }" :data-tile="tile.id" :style="tileStyle(tile)" :disabled="!free(tile.id)||won" :aria-pressed="selected===tile.id" :aria-label="t('mahjong.tile',{value:formatTile(types[tile.id]+1)})" @click="pick(tile.id)"><mahjong-tile-frame/><mahjong-art :type="types[tile.id]" :set="tileSet" :format-tile="formatTile"/></button>
         </div>
         <div v-if="confirmNew" class="board-overlay mahjong-dialog" role="dialog" aria-modal="true" :aria-label="t('mahjong.restartTitle')" @keydown.tab="trap"><h2>{{t('mahjong.restartTitle')}}</h2><p>{{t('mahjong.restartText')}}</p><label class="mahjong-dialog-layout">{{t('mahjong.layout')}}<select v-model="nextLayout"><option v-for="option in layouts" :key="option.id" :value="option.id">{{t('mahjong.layout.'+option.id)}} · {{formatTile(option.tiles.length)}}</option></select></label><button ref="primary" class="primary-button" @click="fresh">{{t('dialog.start')}}</button><button class="text-button" @click="cancelNew">{{t('dialog.cancel')}}</button></div>
       </div>
-      <p class="mahjong-status" role="status">{{t(won?'mahjong.won':!pairs.length?'mahjong.stuck':message||'mahjong.choose')}}</p>
+      <div class="unified-controls"><p class="mahjong-status" role="status">{{t(won?'mahjong.won':!pairs.length?'mahjong.stuck':message||'mahjong.choose')}}</p>
       <div class="mahjong-actions"><button class="topbar-button" @click="hint" :disabled="!pairs.length||confirmNew">{{t('mahjong.hint')}}</button><button class="topbar-button" @click="undo" :disabled="!history.length||confirmNew">{{t('game.undo')}}</button><button v-if="won||!pairs.length" class="primary-button" @click="requestNew">{{t('game.new')}}</button></div>
-      <aside v-if="help" class="mahjong-help"><h2>{{t('mahjong.helpTitle')}}</h2><p>{{t('mahjong.rules',{count:formatTile(activeLayout.tiles.length),layers:formatTile(activeLayout.layers)})}}</p><p>{{t('mahjong.setHelp')}}</p><p>{{t('mahjong.layoutHelp')}}</p></aside><p v-if="!storageAvailable" class="save-note">{{t('storage.unavailable')}}</p>
-    </main>`
+      </div></section><Transition name="unified-guide"><aside v-show="help" id="mahjong-help" class="mahjong-help unified-guide" :inert="!help" :aria-hidden="!help"><button type="button" class="guide-close topbar-button icon-button" :aria-label="t('guide.hide')" :title="t('guide.hide')+' (H)'" @click="$emit('toggle-help')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><h2>{{t('mahjong.helpTitle')}}</h2><p>{{t('mahjong.rules',{count:formatTile(activeLayout.tiles.length),layers:formatTile(activeLayout.layers)})}}</p><p>{{t('mahjong.setHelp')}}</p><p>{{t('mahjong.layoutHelp')}}</p></aside></Transition><p v-if="!storageAvailable" class="save-note">{{t('storage.unavailable')}}</p>
+      </div></main>`
   };
 })(globalThis);
