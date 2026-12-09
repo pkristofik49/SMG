@@ -36,16 +36,30 @@
   };
   root.MahjongArt = art;
   // All faces share the same extrusion vector: ten units right, eighteen down.
+  // Rounded cross-sections roll the face into the sides along a quarter circle.
+  // Geometry is shared by all tiles; only the gradient IDs are instance-specific.
+  const frameLayers = Array.from({length:61}, (_, index) => {
+    const depth = 1 - index / 60;
+    const curved = depth <= 5 / 18;
+    const blend = curved ? Math.sqrt(1 - Math.pow(1 - depth * 18 / 5, 2)) : 1;
+    const inset = curved ? 5 * (1 - blend) : 0;
+    return {
+      x:10 * depth + inset, y:18 * depth + inset,
+      width:90 - 2 * inset, height:122 - 2 * inset, radius:12 - inset,
+      curved, band:depth > .5 ? 'green' : 'ivory',
+      shade:'color-mix(in srgb, var(--mahjong-face) ' + ((1 - blend) * 100) + '%, #c4bb9b)'
+    };
+  });
   const tileFrame = {
+    setup() { return { id:'mahjong-frame-' + Vue.useId(), layers:frameLayers }; },
     template:`<svg class="mahjong-tile-frame" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path class="mahjong-side-ivory" d="M90 0 95 9V131L90 122Z"/>
-      <path class="mahjong-side-green" d="M95 9 100 18V140L95 131Z"/>
-      <path class="mahjong-front-ivory" d="M0 122 5 131H95L90 122Z"/>
-      <path class="mahjong-front-green" d="M5 131 10 140H100L95 131Z"/>
-      <path class="mahjong-body-outline" d="M0 3Q0 0 3 0H90L100 18V140H10L0 122Z"/>
-      <rect class="mahjong-face" x="0" y="0" width="90" height="122" rx="3"/>
-      <path class="mahjong-face-highlight" d="M3 1H87M1 3V118"/>
-      <path class="mahjong-face-bevel" d="M89 4V120H3"/>
+      <defs>
+        <linearGradient :id="id+'-ivory'" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0"><stop stop-color="#d7cfaf"/><stop offset=".8" stop-color="#d0c8aa"/><stop offset="1" stop-color="#bcb69b"/></linearGradient>
+        <linearGradient :id="id+'-green'" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0"><stop stop-color="#397653"/><stop offset=".8" stop-color="#34714e"/><stop offset="1" stop-color="#20543b"/></linearGradient>
+      </defs>
+      <rect class="mahjong-base" x="10" y="18" width="90" height="122" rx="12"/>
+      <rect v-for="(layer,index) in layers" :key="index" :x="layer.x" :y="layer.y" :width="layer.width" :height="layer.height" :rx="layer.radius" :fill="layer.curved ? layer.shade : 'url(#'+id+'-'+layer.band+')'"/>
+      <rect class="mahjong-face" x="5" y="5" width="80" height="112" rx="7"/>
     </svg>`
   };
   root.MahjongTileFrame = tileFrame;
