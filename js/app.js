@@ -456,8 +456,10 @@
         if (summary) { gameStates.value.kakuro = summary; return; }
         let saved;
         try { saved = JSON.parse(localStorage.getItem('little-arcade.kakuro.v1')); } catch {}
-        const valid = KakuroRules.validState(saved), score = valid ? KakuroRules.cells.filter(cell => saved.values[cell]).length : 0;
-        gameStates.value.kakuro = { score, best: valid ? KakuroRules.runs.filter((run,i) => run.cells.every(cell => saved.values[cell]) && !KakuroRules.conflicts(saved.sums,saved.values).runs.has(i)).length : 0, moves: valid && !KakuroRules.solved(saved.sums,saved.values) ? score : 0 };
+        const valid = KakuroRules.validState(saved), layout = KakuroRules.getLayout(valid ? saved.layout : 'classic') || KakuroRules.getLayout();
+        const score = valid ? layout.cells.filter(cell => saved.values[cell]).length : 0;
+        const errors = valid ? KakuroRules.conflicts(saved.sums,saved.values,layout.id).runs : new Set();
+        gameStates.value.kakuro = { layout:layout.id,total:layout.cells.length,totalRuns:layout.runs.length,score,best:valid ? layout.runs.filter((run,i) => run.cells.every(cell => saved.values[cell]) && !errors.has(i)).length : 0,moves:valid && !KakuroRules.solved(saved.sums,saved.values,layout.id) ? score : 0 };
       }
       function sudokuEffect(effect) { sound[effect]?.(); }
       function activateGame(id) {

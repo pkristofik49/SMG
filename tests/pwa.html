@@ -103,6 +103,16 @@
       await loadApp('./?kakuro-resume=1#/kakuro');
       await until(() => frame.contentDocument.querySelectorAll('.kakuro-cell').length === 20);
       check('Kakuro restores entered digits after a fresh offline navigation', JSON.parse(frame.contentWindow.localStorage.getItem(kakuroKey)).values[firstKakuroCell] === kakuroSolution.solution[firstKakuroCell]);
+      for (const variant of frame.contentWindow.KakuroRules.layouts) {
+        const select = frame.contentDocument.querySelector('.kakuro-variant-select select');
+        select.value = variant.id; select.dispatchEvent(new frame.contentWindow.Event('change', { bubbles:true })); await pause();
+        const saved = JSON.parse(frame.contentWindow.localStorage.getItem(kakuroKey));
+        check(`Kakuro variant starts offline: ${variant.id}`, saved.layout === variant.id && frame.contentDocument.querySelectorAll('.kakuro-cell').length === variant.cells.length && frame.contentWindow.KakuroRules.search(saved.sums,saved.givens,2,variant.id).count === 1);
+      }
+      await loadApp('./?kakuro-variants-resume=1#/kakuro');
+      await until(() => frame.contentDocument.querySelector('.kakuro-variant-select select')?.value === 'mosaic');
+      const restoredGames = JSON.parse(frame.contentWindow.localStorage.getItem('little-arcade.kakuro.games'));
+      check('Kakuro restores its active variant and original progress offline', Object.keys(restoredGames).length === 10 && restoredGames.classic.values[firstKakuroCell] === kakuroSolution.solution[firstKakuroCell]);
       await loadApp('./?sudoku-offline=1#/sudoku');
       await until(() => frame.contentDocument.querySelectorAll('.sudoku-cell').length === 81);
       const sudokuKey = 'little-arcade.sudoku.v1';
