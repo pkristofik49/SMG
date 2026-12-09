@@ -82,7 +82,7 @@
       const mahjongButtons = frame.contentDocument.querySelectorAll('.mahjong-actions button');
       mahjongButtons[0].click(); await pause();
       const highlighted = [...frame.contentDocument.querySelectorAll('.is-hinted')];
-      highlighted.forEach(button => button.click()); await pause();
+      highlighted.forEach(button => button.click()); await until(() => frame.contentDocument.querySelectorAll('.mahjong-tile').length === 78);
       check('Mahjong matching persists progress offline', frame.contentDocument.querySelectorAll('.mahjong-tile').length === 78 && JSON.parse(frame.contentWindow.localStorage.getItem('little-arcade.mahjong.v1')).history.length === 1);
       for (const layout of frame.contentWindow.MahjongRules.layouts) {
         frame.contentDocument.querySelector('.mahjong-page .topbar-actions button').click(); await pause();

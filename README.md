@@ -111,6 +111,8 @@ Rules and SVG/Vue rendering live in js/mahjong.js and js/mahjong-app.js. Open te
 
 Mahjong tile artwork uses ivory faces with bevelled rims, green backs and layered shadows. The Classic set includes concentric circles, jointed bamboo (a bird for the first value), and vector-drawn Chinese-style numerals and characters. Symbols and Flowers share the same physical tile finish. The main-menu preview reuses the same SVG artwork; all drawings are local and remain available offline.
 
+Matched tiles fade out and shrink over 220 ms without moving the remaining tiles. Matches are saved immediately; disappearing tiles cannot receive input. Undo and new games can interrupt the animation safely. The system preference for reduced motion disables it. Open tests/mahjong-animation.html to check removal, rapid matches, undo, restart and navigation during an animation.
+
 Tile faces are taller than they are wide. A shared SVG frame draws the top, right and front surfaces using one parallel projection. Upper layers shift by the exact reverse of the tile-body extrusion, so the faces, side edges and stacking agree. The same geometry is reused in the menu preview. Tile sets and matching rules are unchanged.
 
 ## Kakuro

@@ -111,6 +111,8 @@ Pravidla a SVG/Vue vykreslování jsou v js/mahjong.js a js/mahjong-app.js. Str�
 
 Kameny Mahjongu mají slonovinový líc se zkosenou hranou, zelenou spodní vrstvu a odstupňované stíny. Klasická sada obsahuje soustředné kruhy, článkované bambusy (ptáka pro první hodnotu) a vektorově kreslené číslice a znaky v čínském stylu. Symboly i Květiny mají stejnou plastickou úpravu kamenů. Náhled v hlavním menu používá stejnou SVG kresbu; všechny obrázky jsou místní a dostupné offline.
 
+Spárované kameny během 220 ms vyblednou a zmenší se, aniž by se ostatní kameny posunuly. Tah se ukládá ihned a mizící kameny nepřijímají vstup. Vrácení tahu i nová hra mohou animaci bezpečně přerušit. Systémová předvolba omezeného pohybu ji vypíná. Stránka tests/mahjong-animation.html ověřuje odstranění, rychlé párování, vrácení tahu, novou hru i navigaci během animace.
+
 Líc kamenů je vyšší než širší. Společný SVG rám kreslí horní, pravou a přední stěnu v jediné rovnoběžné projekci. Vyšší vrstvy se posouvají přesně proti směru tloušťky těla, takže líce, boční hrany i stohování na sebe navazují. Stejnou geometrii používá náhled v menu. Sady i pravidla párování zůstávají stejné.
 
 ## Kakuro

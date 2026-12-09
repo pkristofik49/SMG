@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mahjong removal animation</title></head><body><pre id="results">RUNNING</pre><iframe id="preview" src="../index.html" style="width:1100px;height:1200px;border:0" title="Arcade under test"></iframe><script>
+'use strict';
+const frame=document.getElementById('preview'),lines=[];
+let failures=0;
+const pause=(ms=70)=>new Promise(resolve=>setTimeout(resolve,ms));
+const check=(name,ok)=>{lines.push(`${ok?'PASS':'FAIL'} ${name}`);if(!ok)failures++;};
+frame.addEventListener('load',async()=>{
+ const win=frame.contentWindow,doc=frame.contentDocument;
+ const keys=['little-arcade.mahjong.v1','little-arcade.mahjong.layout','little-arcade.mahjong.set'];
+ const originals=keys.map(key=>win.localStorage.getItem(key));
+ const saved=()=>JSON.parse(win.localStorage.getItem(keys[0]));
+ const leaving=()=>[...doc.querySelectorAll('.mahjong-match-leave-active')];
+ const active=()=>[...doc.querySelectorAll('.mahjong-tile:not(.mahjong-match-leave-active)')];
+ const selectPair=()=>{
+  const state=saved(),removed=new Set(state.history.flat());
+  const pair=win.MahjongRules.pairs(state.types,removed,state.layout,state.rulesVersion)[0];
+  pair.forEach(id=>doc.querySelector(`.mahjong-tile:not(.mahjong-match-leave-active)[data-tile="${id}"]`).click());
+  return pair;
+ };
+ try{
+  win.location.hash='#/';await pause();
+  const deal=win.MahjongRules.generate();
+  win.localStorage.setItem(keys[0],JSON.stringify({...deal,history:[],set:'classic'}));
+  win.location.hash='#/mahjong';await pause(160);
+  const board=doc.querySelector('.mahjong-board'),bounds=board.getBoundingClientRect();
+  const pair=selectPair();await pause(45);
+  const ghosts=leaving();
+  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  check('The matched pair is saved immediately',saved().history.length===1);
+  check('Exactly two tiles leave the playable board',active().length===78);
+  check('Removal respects the system motion preference',reduced?ghosts.length===0:ghosts.length===2);
+  if(!reduced){
+   check('Fading tiles are disabled and hidden from assistive technology',ghosts.every(tile=>tile.disabled&&tile.inert&&tile.getAttribute('aria-hidden')==='true'&&win.getComputedStyle(tile).pointerEvents==='none'));
+   check('Removal animates opacity and scale',ghosts.every(tile=>tile.getAnimations().some(animation=>animation.effect.getKeyframes().some(key=>Number(key.opacity)===0&&key.transform.includes('scale')))));
+   ghosts.forEach(tile=>tile.click());await pause(15);
+   check('Repeated input cannot match a fading tile again',saved().history.length===1);
+  }
+  doc.querySelectorAll('.mahjong-actions button')[1].click();await pause(320);
+  check('Undo during removal restores exactly eighty interactive tiles',active().length===80&&leaving().length===0&&saved().history.length===0&&pair.every(id=>!doc.querySelector(`[data-tile="${id}"]`).disabled&&!doc.querySelector(`[data-tile="${id}"]`).inert));
+  selectPair();await pause(320);
+  check('Completed removal cleans up both nodes',active().length===78&&leaving().length===0&&doc.querySelectorAll('.mahjong-tile').length===78);
+  check('Removing tiles does not resize the board',Math.abs(board.getBoundingClientRect().height-bounds.height)<1);
+  selectPair();await pause(30);selectPair();await pause(320);
+  check('Successive matches animate independently',saved().history.length===3&&active().length===74&&leaving().length===0);
+  selectPair();await pause(30);
+  doc.querySelector('.new-game-button').click();await pause();doc.querySelector('.mahjong-dialog .primary-button').click();await pause(320);
+  check('A new game clears unfinished animations',active().length===80&&leaving().length===0&&saved().history.length===0);
+  selectPair();await pause(30);win.location.hash='#/';await pause(320);win.location.hash='#/mahjong';await pause();
+  check('Leaving during removal preserves the match and removes stale animations',active().length===78&&leaving().length===0&&saved().history.length===1);
+ }catch(error){failures++;lines.push('FAIL '+error.stack);}
+ finally{
+  win.location.hash='#/';await pause();keys.forEach((key,i)=>originals[i]===null?win.localStorage.removeItem(key):win.localStorage.setItem(key,originals[i]));
+  document.getElementById('results').textContent=lines.join('\n')+'\nFailures: '+failures;
+ }
+},{once:true});
+</script></body></html>

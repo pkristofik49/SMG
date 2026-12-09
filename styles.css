@@ -184,6 +184,7 @@ h1[tabindex="-1"]:focus{outline:none}
 .mahjong-face{fill:var(--mahjong-face);stroke:none}
 .mahjong-tile .mahjong-art,.mahjong-preview .mahjong-art{position:absolute;z-index:1;top:4.285714%;left:6%;width:78%;height:78.571429%;margin:0}
 .mahjong-tile:focus-visible{outline:2px solid #1677c0;outline-offset:2px}
+.mahjong-tile.mahjong-match-leave-active{pointer-events:none;will-change:opacity,transform;--mahjong-face:#ffeab3;filter:drop-shadow(2px 3px 2px #183e3340)}
 .mahjong-ink-green,.mahjong-suit-0{color:#1d704a}.mahjong-ink-red,.mahjong-suit-1{color:#af2f3c}.mahjong-ink-blue,.mahjong-suit-2{color:#254d89}
 /* Physical clue directions stay consistent in RTL languages. */
 .kakuro-board{display:grid;grid-template-columns:repeat(var(--kakuro-columns,7),minmax(0,1fr));direction:ltr;aspect-ratio:1;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:var(--ink)}

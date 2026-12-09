@@ -84,7 +84,7 @@ frame.addEventListener('load',async()=>{
   }
   doc.querySelector('.mahjong-actions button').click();await pause();
   const hints=[...doc.querySelectorAll('.is-hinted')]; check('Hint highlights a matching free pair',hints.length===2&&hints.every(b=>!b.disabled)&&MahjongRules.matches(before.types[Number(hints[0].dataset.tile)],before.types[Number(hints[1].dataset.tile)]));
-  hints[0].click();hints[1].click();await pause();
+  hints[0].click();hints[1].click();await pause(320);
   check('Matching a free pair removes exactly two tiles and persists undo',doc.querySelectorAll('.mahjong-tile').length===78&&JSON.parse(win.localStorage.getItem(keys[0])).history.length===1);
   await reload();
   check('Progress and undo survive reload',doc.querySelectorAll('.mahjong-tile').length===78&&!doc.querySelectorAll('.mahjong-actions button')[1].disabled);
@@ -108,7 +108,7 @@ frame.addEventListener('load',async()=>{
   }
   win.location.hash='#/';await pause();
   win.localStorage.setItem(keys[0],JSON.stringify({types:generated.types,history:generated.solution.slice(0,-1),set:'garden'}));await reload();win.location.hash='#/mahjong';await pause();
-  const last=generated.solution[generated.solution.length-1];last.forEach(id=>doc.querySelector(`[data-tile="${id}"]`).click());await pause();
+  const last=generated.solution[generated.solution.length-1];last.forEach(id=>doc.querySelector(`[data-tile="${id}"]`).click());await pause(320);
   check('Clearing every tile shows congratulations and a new-game action',doc.querySelectorAll('.mahjong-tile').length===0&&doc.querySelector('.mahjong-status').textContent===win.ArcadeTranslations[doc.documentElement.lang]['mahjong.won']&&!!doc.querySelector('.mahjong-actions .primary-button'));
   doc.querySelector('.mahjong-actions .primary-button').click();await pause();doc.querySelector('.mahjong-dialog .primary-button').click();await pause();
   check('A new game restores 80 tiles and retains the selected art',doc.querySelectorAll('.mahjong-tile').length===80&&doc.querySelector('.mahjong-set select').value==='garden');
@@ -144,13 +144,13 @@ frame.addEventListener('load',async()=>{
     check(`${layout.id} free tile faces remain clickable at ${width}px`,buttons.filter(tile=>!tile.disabled).every(tile=>{const r=tile.getBoundingClientRect();return doc.elementFromPoint(r.left+r.width*.45,r.top+r.height*.43)?.closest('.mahjong-tile')===tile;}));
    }
    const geometryBefore=doc.querySelector('.mahjong-board').getBoundingClientRect();
-   doc.querySelector('.mahjong-actions button').click();await pause();[...doc.querySelectorAll('.is-hinted')].forEach(tile=>tile.click());await pause();
+   doc.querySelector('.mahjong-actions button').click();await pause();[...doc.querySelectorAll('.is-hinted')].forEach(tile=>tile.click());await pause(320);
    check(`${layout.id} matching removes a pair without resizing the board`,doc.querySelectorAll('.mahjong-tile').length===layout.tiles.length-2&&Math.abs(doc.querySelector('.mahjong-board').getBoundingClientRect().height-geometryBefore.height)<1);
    await reload();check(`${layout.id} restores its shape, set and remaining tiles`,doc.querySelector('.mahjong-layout-select select').value===layout.id&&doc.querySelector('.mahjong-set select').value==='garden'&&doc.querySelectorAll('.mahjong-tile').length===layout.tiles.length-2);
    doc.querySelectorAll('.mahjong-actions button')[1].click();await pause();check(`${layout.id} undo restores the pair after reload`,doc.querySelectorAll('.mahjong-tile').length===layout.tiles.length);
    win.location.hash='#/';await pause();check(`${layout.id} menu card shows the correct remaining count`,doc.querySelector('[data-game="mahjong"] dd').textContent===String(layout.tiles.length));win.location.hash='#/mahjong';await pause();
   }
-  const mountainDeal=win.MahjongRules.generate(Math.random,'big-mountain');win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify({layout:'big-mountain',types:mountainDeal.types,history:mountainDeal.solution.slice(0,-1),set:'garden'}));await reload();win.location.hash='#/mahjong';await pause();mountainDeal.solution[mountainDeal.solution.length-1].forEach(id=>doc.querySelector(`[data-tile="${id}"]`).click());await pause();
+  const mountainDeal=win.MahjongRules.generate(Math.random,'big-mountain');win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify({layout:'big-mountain',types:mountainDeal.types,history:mountainDeal.solution.slice(0,-1),set:'garden'}));await reload();win.location.hash='#/mahjong';await pause();mountainDeal.solution[mountainDeal.solution.length-1].forEach(id=>doc.querySelector(`[data-tile="${id}"]`).click());await pause(320);
   check('A non-original layout recognizes victory at its own tile count',doc.querySelectorAll('.mahjong-tile').length===0&&doc.querySelector('.mahjong-status').textContent===win.ArcadeTranslations.en['mahjong.won']);
   check('Unknown layouts and mismatched layout counts are rejected',!win.MahjongRules.validState({layout:'unknown',types:generated.types,history:[],set:'classic'})&&!win.MahjongRules.validState({layout:'butterfly',types:generated.types,history:[],set:'classic'}));
   for(const [first,second] of [[34,35],[38,39]]){
@@ -158,7 +158,7 @@ frame.addEventListener('load',async()=>{
    for(const [type,target] of [[first,0],[second,7]]){const source=deal.types.indexOf(type);[deal.types[source],deal.types[target]]=[deal.types[target],deal.types[source]];}
    win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify({rulesVersion:2,types:deal.types,history:[],set:'classic'}));await reload();win.location.hash='#/mahjong';await pause();
    check(`Bonus group ${first} has distinct native artwork`,!!doc.querySelector(first===34?'.mahjong-flower':'.mahjong-season'));
-   [0,7].forEach(id=>doc.querySelector(`[data-tile="${id}"]`).click());await pause();
+   [0,7].forEach(id=>doc.querySelector(`[data-tile="${id}"]`).click());await pause(320);
    check(`Different bonus tiles ${first} and ${second} match in the UI`,doc.querySelectorAll('.mahjong-tile').length===78&&JSON.parse(win.localStorage.getItem(keys[0])).history.length===1);
    await reload();check(`Bonus pair ${first} survives reload`,doc.querySelectorAll('.mahjong-tile').length===78);
    doc.querySelectorAll('.mahjong-actions button')[1].click();await pause();check(`Bonus pair ${first} can be undone`,doc.querySelectorAll('.mahjong-tile').length===80);
