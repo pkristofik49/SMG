@@ -15,7 +15,8 @@
     { id: 'extended', size: 5, hash: '#/2048-extended', saveKey: 'little-arcade.2048-extended.v1', bestKey: 'little-arcade.2048-extended.best' },
     { id: 'sudoku', size: 9, hash: '#/sudoku', saveKey: 'little-arcade.sudoku.v1', bestKey: 'little-arcade.sudoku.completed' },
     { id: 'mahjong', hash: '#/mahjong', saveKey: 'little-arcade.mahjong.v1' },
-    { id: 'kakuro', hash: '#/kakuro', saveKey: 'little-arcade.kakuro.v1' }
+    { id: 'kakuro', hash: '#/kakuro', saveKey: 'little-arcade.kakuro.v1' },
+    { id: 'reversi', hash: '#/reversi', saveKey: 'little-arcade.reversi.v1' }
   ];
   const routeGame = () => GAMES.find(game => game.hash === location.hash);
   const translations = ArcadeTranslations;
@@ -29,7 +30,7 @@
     return legacy;
   }
   createApp({
-    components: { GameToolbar, SudokuGame, MahjongGame, MahjongArt, MahjongTileFrame, KakuroGame },
+    components: { GameToolbar, SudokuGame, MahjongGame, MahjongArt, MahjongTileFrame, KakuroGame, ReversiGame },
     setup() {
       const appVersion = ArcadeVersion;
       const appCommit = ref('');
@@ -42,7 +43,7 @@
           if (metadata.version === appVersion && /^[0-9a-f]{40}$/.test(metadata.commit)) appCommit.value = metadata.commit.slice(0, 7);
         } catch { /* Keep the version visible when deployment metadata is unavailable. */ }
       }
-      const page = ref(['sudoku','mahjong','kakuro'].includes(routeGame()?.id) ? routeGame().id : routeGame() ? 'game' : 'menu');
+      const page = ref(['sudoku','mahjong','kakuro','reversi'].includes(routeGame()?.id) ? routeGame().id : routeGame() ? 'game' : 'menu');
       const games = GAMES;
       const activeGame = ref(routeGame()?.id || 'classic');
       const currentGame = computed(() => games.find(game => game.id === activeGame.value));
@@ -193,7 +194,7 @@
       watch([language, page, activeGame], () => {
         document.documentElement.lang = language.value;
         document.documentElement.dir = languages.find(option => option.code === language.value).direction || 'ltr';
-        document.title = page.value === 'kakuro' ? t('meta.gameTitle', { game: 'Kakuro' }) : page.value === 'mahjong' ? t('meta.gameTitle', { game: 'Mahjong' }) : page.value === 'sudoku' ? t('meta.gameTitle', { game: 'Sudoku' }) : page.value === 'game' ? t('meta.gameTitle', {
+        document.title = page.value === 'reversi' ? t('meta.gameTitle', { game: 'Reversi' }) : page.value === 'kakuro' ? t('meta.gameTitle', { game: 'Kakuro' }) : page.value === 'mahjong' ? t('meta.gameTitle', { game: 'Mahjong' }) : page.value === 'sudoku' ? t('meta.gameTitle', { game: 'Sudoku' }) : page.value === 'game' ? t('meta.gameTitle', {
           game: `${formatTile(2048)} ${t(`game.variant.${activeGame.value}`)}`
         }) : t('meta.menuTitle');
         document.querySelector('meta[name="description"]').content = t('meta.description');
@@ -300,7 +301,7 @@
       }
       function sizeUnifiedBoard(main) {
         const layout=main.querySelector('.unified-game-layout'),area=main.querySelector('.unified-game-area');
-        const board=area?.querySelector('.sudoku-board,.kakuro-board,.mahjong-board');
+        const board=area?.querySelector('.sudoku-board,.kakuro-board,.mahjong-board,.reversi-board');
         if(!layout||!area||!board)return;
         const number=value=>parseFloat(value)||0,style=getComputedStyle(main);
         const children=[...main.children].filter(child=>getComputedStyle(child).display!=='none');
@@ -468,6 +469,12 @@
         try { state = JSON.parse(localStorage.getItem('little-arcade.sudoku.v1')); completed = Number(localStorage.getItem('little-arcade.sudoku.completed')) || 0; } catch {}
         gameStates.value.sudoku = SudokuRules.validState(state) ? { score: state.values.filter(Boolean).length, best: completed, moves: state.values.filter((value, index) => value && !state.puzzle[index]).length } : { score: 0, best: completed, moves: 0 };
       }
+      function refreshReversi(summary) {
+        if(summary){gameStates.value.reversi=summary;return;}
+        let saved;try{saved=JSON.parse(localStorage.getItem('little-arcade.reversi.v1'));}catch{}
+        const valid=ReversiRules.validState(saved),board=valid?saved.board:ReversiRules.initial();
+        gameStates.value.reversi={...ReversiRules.result(board),moves:valid?saved.history.length:0};
+      }
       function refreshMahjong(summary) {
         if (summary) { gameStates.value.mahjong = summary; return; }
         let saved;
@@ -488,7 +495,7 @@
       function sudokuEffect(effect) { sound[effect]?.(); }
       function activateGame(id) {
         activeGame.value = id;
-        if (['sudoku','mahjong','kakuro'].includes(id)) return;
+        if (['sudoku','mahjong','kakuro','reversi'].includes(id)) return;
         const state = gameStates.value[id];
         best.value = state.best;
         previous.value = state.previous;
@@ -715,7 +722,7 @@
         const selectedGame = routeGame();
         rememberGameView();
         viewReady = false;
-        page.value = ['sudoku','mahjong','kakuro'].includes(selectedGame?.id) ? selectedGame.id : selectedGame ? 'game' : 'menu';
+        page.value = ['sudoku','mahjong','kakuro','reversi'].includes(selectedGame?.id) ? selectedGame.id : selectedGame ? 'game' : 'menu';
         if (!selectedGame) expanded.value = false;
         if (selectedGame && selectedGame.id !== activeGame.value) activateGame(selectedGame.id);
         if (selectedGame) {
@@ -742,6 +749,7 @@
           if (game.id === 'sudoku') { refreshSudoku(); continue; }
           if (game.id === 'mahjong') { refreshMahjong(); continue; }
           if (game.id === 'kakuro') { refreshKakuro(); continue; }
+          if (game.id === 'reversi') { refreshReversi(); continue; }
           let saved = null, record = 0;
           try {
             const storedBest = Number(game.id === 'classic' ? readStored(game.bestKey, translations.legacyStorageKeys.best) : localStorage.getItem(game.bestKey));

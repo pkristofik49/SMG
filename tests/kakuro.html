@@ -36,7 +36,7 @@ frame.addEventListener('load',async()=>{
   check('Invalid sums and malformed saves are rejected',R.search([1]).count===0&&!R.validState({...fixture,notes:[0]})&&!R.validState({...fixture,sums:sums.map(()=>0)})&&!R.validState({...fixture,values:Array(49).fill(10)}));
   check('Valid in-progress mistakes remain loadable for correction',R.validState({...fixture,values:duplicate}));
   win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify(fixture));await reload();
-  check('The menu offers Kakuro as its sixth playable card',doc.querySelectorAll('.game-card').length===6&&!!doc.querySelector('[data-game="kakuro"] .kakuro-preview'));
+  check('The menu offers Kakuro as its sixth playable card',doc.querySelectorAll('.game-card').length===7&&!!doc.querySelector('[data-game="kakuro"] .kakuro-preview'));
   doc.querySelector('[data-game="kakuro"]').click();await pause();
   check('Kakuro renders twenty white cells and all fifteen clue sums',doc.querySelectorAll('.kakuro-cell').length===20&&doc.querySelectorAll('.kakuro-clue span').length===15&&doc.title.includes('Kakuro'));
   const both=[...doc.querySelectorAll('.kakuro-clue')].find(cell=>cell.querySelectorAll('span').length===2);check('Clue directions use the conventional upper-right and lower-left triangles',both.querySelector('.clue-across').getBoundingClientRect().left>both.querySelector('.clue-down').getBoundingClientRect().left&&both.querySelector('.clue-across').getBoundingClientRect().top<both.querySelector('.clue-down').getBoundingClientRect().top);

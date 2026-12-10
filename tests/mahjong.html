@@ -65,7 +65,7 @@ frame.addEventListener('load',async()=>{
   check('Removed tiles cannot be selected again',!MahjongRules.free(0,new Set([0])));
   check('Corrupted saves and impossible histories are rejected',!MahjongRules.validState({types:generated.types,history:[[9,9]],set:'classic'})&&!MahjongRules.validState({types:[0],history:[],set:'classic'})&&!MahjongRules.validState({types:generated.types,history:[],set:'missing'}));
   win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify({types:generated.types,history:[],set:'classic'}));await reload();
-  check('Fifth card opens Mahjong',doc.querySelectorAll('.game-card').length===6&&!!doc.querySelector('[data-game="mahjong"]'));
+  check('Fifth card opens Mahjong',doc.querySelectorAll('.game-card').length===7&&!!doc.querySelector('[data-game="mahjong"]'));
   const previewArt=[...doc.querySelectorAll('[data-game="mahjong"] .mahjong-preview .mahjong-art')];
   check('Mahjong menu preview visibly renders circle, bamboo and character motifs',previewArt.length===3&&!!previewArt[0].querySelector('circle')&&!!previewArt[1].querySelector('path[stroke-width="5"]')&&!!previewArt[2].querySelector('path[d]')&&previewArt.every(svg=>{const bounds=svg.getBoundingClientRect();return bounds.width>0&&bounds.height>0;}));
   doc.querySelector('[data-game="mahjong"]').click();await pause();

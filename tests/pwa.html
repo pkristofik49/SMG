@@ -36,7 +36,7 @@
       check('Manifest includes regular and maskable installation icons', manifest.icons.some(icon => icon.sizes === '192x192') && manifest.icons.some(icon => icon.sizes === '512x512' && icon.purpose === 'maskable'));
       const cache = await caches.open(`${prefix}v1`);
       const resources = await cache.keys();
-      check('The entire application shell is precached', resources.length === 25 && (await cache.match(new URL('js/app.js', root)))?.ok && (await cache.match(new URL('js/version.js', root)))?.ok);
+      check('The entire application shell is precached', resources.length === 27 && (await cache.match(new URL('js/app.js', root)))?.ok && (await cache.match(new URL('js/version.js', root)))?.ok && (await cache.match(new URL('js/reversi.js', root)))?.ok && (await cache.match(new URL('js/reversi-app.js', root)))?.ok);
       const unrelated = 'pwa-test-unrelated'; await caches.open(unrelated);
       const keys = ['little-arcade.2048.v1', 'little-arcade.2048-speedy.v1'];
       const initial = keys.map(key => frame.contentWindow.localStorage.getItem(key));
@@ -91,9 +91,10 @@
         frame.contentDocument.querySelector('.mahjong-dialog .primary-button').click(); await pause();
         check(`Mahjong layout starts offline: ${layout.id}`, frame.contentDocument.querySelectorAll('.mahjong-tile').length === layout.tiles.length && JSON.parse(frame.contentWindow.localStorage.getItem('little-arcade.mahjong.v1')).layout === layout.id);
       }
+      const lastMahjongLayout = frame.contentWindow.MahjongRules.layouts.at(-1);
       await loadApp('./?mahjong-layout-resume=1#/mahjong');
-      await until(() => frame.contentDocument.querySelector('.mahjong-layout-select select')?.value === 'five-pyramids');
-      check('Mahjong restores its selected layout after a fresh offline navigation', frame.contentDocument.querySelectorAll('.mahjong-tile').length === frame.contentWindow.MahjongRules.getLayout('five-pyramids').tiles.length);
+      await until(() => frame.contentDocument.querySelector('.mahjong-layout-select select')?.value === lastMahjongLayout.id);
+      check('Mahjong restores its selected layout after a fresh offline navigation', frame.contentDocument.querySelectorAll('.mahjong-tile').length === lastMahjongLayout.tiles.length);
       await loadApp('./?kakuro-offline=1#/kakuro');
       await until(() => frame.contentDocument.querySelectorAll('.kakuro-cell').length === 20);
       frame.contentDocument.querySelector('.fullscreen-button').click(); await pause();
@@ -135,6 +136,16 @@
       await until(() => frame.contentDocument.querySelectorAll('.sudoku-cell').length === 81);
       check('Sudoku restores its saved offline progress', JSON.parse(frame.contentWindow.localStorage.getItem(sudokuKey)).values[sudokuCell] === sudokuResult.solution[sudokuCell]);
       check('Sudoku timer and per-level records work offline', Number.isFinite(JSON.parse(frame.contentWindow.localStorage.getItem(sudokuKey)).elapsedMs) && !!frame.contentDocument.querySelector('.sudoku-time') && frame.contentDocument.querySelectorAll('[data-record-level]').length === 3);
+      await loadApp('./?reversi-offline=1#/reversi');
+      await until(() => frame.contentDocument.querySelectorAll('.reversi-cell').length === 64);
+      frame.contentDocument.querySelector('[data-cell="19"]').click();
+      await until(() => JSON.parse(frame.contentWindow.localStorage.getItem('little-arcade.reversi.v1')).history.length === 2);
+      check('Reversi and its computer opponent work offline', frame.contentDocument.querySelectorAll('.reversi-disc').length === 6);
+      await loadApp('./?reversi-resume=1#/reversi');
+      await until(() => frame.contentDocument.querySelectorAll('.reversi-disc').length === 6);
+      check('Reversi restores its board and undo history offline', JSON.parse(frame.contentWindow.localStorage.getItem('little-arcade.reversi.v1')).history.length === 2);
+      frame.contentDocument.querySelector('.fullscreen-button').click();await pause();
+      check('Reversi shared fullscreen toolbar works offline',frame.contentDocument.getElementById('app').classList.contains('expanded-mode'));
       await loadApp('./index.html#/2048-speedy');
       await until(() => frame.contentDocument.querySelector('.speedy-time'));
       await control('online'); await control('release?version=v2');

@@ -16,7 +16,7 @@ frame.addEventListener('load',async()=>{
   const mahjong=win.MahjongRules.generate();win.localStorage.setItem('little-arcade.mahjong.v1',JSON.stringify({layout:'classic',types:mahjong.types,history:[],set:'classic'}));
   await reload();doc.querySelector('[data-language="en"]').click();await pause();
   let originalIcons;
-  for(const [id,route,key]of [['classic','#/2048','little-arcade.2048.v1'],['speedy','#/2048-speedy','little-arcade.2048-speedy.v1'],['extended','#/2048-extended','little-arcade.2048-extended.v1'],['sudoku','#/sudoku','little-arcade.sudoku.v1'],['kakuro','#/kakuro','little-arcade.kakuro.v1'],['mahjong','#/mahjong','little-arcade.mahjong.v1']]){
+  for(const [id,route,key]of [['classic','#/2048','little-arcade.2048.v1'],['speedy','#/2048-speedy','little-arcade.2048-speedy.v1'],['extended','#/2048-extended','little-arcade.2048-extended.v1'],['sudoku','#/sudoku','little-arcade.sudoku.v1'],['kakuro','#/kakuro','little-arcade.kakuro.v1'],['mahjong','#/mahjong','little-arcade.mahjong.v1'],['reversi','#/reversi','little-arcade.reversi.v1']]){
    frame.style.width='1440px';frame.style.height='1000px';win.location.hash=route;await pause(320);
    const controls=[doc.querySelector('.play-topbar .back-link'),...doc.querySelectorAll('.play-topbar .topbar-actions button')],icons=controls.map(button=>button.querySelector('svg')?.innerHTML);
    if(!originalIcons)originalIcons=icons;
@@ -27,7 +27,7 @@ frame.addEventListener('load',async()=>{
    check(`${id} fullscreen hides branding and preserves the game`,doc.getElementById('app').classList.contains('expanded-mode')&&doc.querySelector('.fullscreen-button').getAttribute('aria-pressed')==='true'&&win.getComputedStyle(doc.querySelector('footer')).display==='none'&&signature(key)===before);
    for(const [width,height]of [[1440,1000],[1024,768],[768,1024],[390,844],[320,740],[844,390],[568,320]]){
     frame.style.width=width+'px';frame.style.height=height+'px';win.dispatchEvent(new win.Event('resize'));await pause(220);
-    const board=doc.querySelector('.board,.sudoku-board,.kakuro-board,.mahjong-board').getBoundingClientRect(),bar=doc.querySelector('.play-topbar').getBoundingClientRect();
+    const board=doc.querySelector('.board,.sudoku-board,.kakuro-board,.mahjong-board,.reversi-board').getBoundingClientRect(),bar=doc.querySelector('.play-topbar').getBoundingClientRect();
     check(`${id} board fits fullscreen at ${width}x${height}`,board.left>=-1&&board.right<=win.innerWidth+1&&board.top>=bar.bottom-1&&board.bottom<=win.innerHeight+1&&board.width>0&&board.height>0);
     if(['sudoku','kakuro'].includes(id)&&width>height)check(`${id} landscape number pad keeps usable touch targets at ${width}x${height}`,[...doc.querySelectorAll('.sudoku-digits button')].every(button=>{const rect=button.getBoundingClientRect();return rect.width>=44&&rect.height>=44;}));
     const buttons=[...doc.querySelectorAll('.play-topbar .topbar-button,.global-controls .icon-button,.global-controls>.sound-button')].map(button=>button.getBoundingClientRect());

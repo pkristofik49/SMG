@@ -22,6 +22,8 @@ Paths are relative to the project root. This inventory excludes `tests/`, any ot
 | [js/mahjong-app.js](js/mahjong-app.js) | Mahjong Vue interface, SVG tile frames and three artwork sets, layout selection, matching, hints, undo, removal animations, and persistence of current and legacy games. |
 | [js/mahjong.js](js/mahjong.js) | Mahjong layouts and pure rules: free-tile detection, bounded standard tile inventories, flower/season matching, solvable deal generation, and validation of current and legacy saves. |
 | [js/pwa.js](js/pwa.js) | Registers the service worker on HTTP/HTTPS, checks for updates, and leaves direct-file use functional without offline installation. |
+| [js/reversi-app.js](js/reversi-app.js) | Reversi Vue interface with legal-move indicators, animated discs, computer/local modes, undo, result dialogs, shared controls, and saved games. |
+| [js/reversi.js](js/reversi.js) | Pure Reversi rules: captures in eight directions, forced passes, scoring, game completion, saved-state validation, and a bounded computer search. |
 | [js/speedy-clock.js](js/speedy-clock.js) | Monotonic countdown for 2048 speedy: initial time reserve, one-second move bonuses, pausing, resuming, and restoring remaining time. |
 | [js/sudoku-app.js](js/sudoku-app.js) | Sudoku Vue interface: difficulty selection, number entry, notes, conflicts, undo, completion dialogs, elapsed solving time, best times, and saved progress. |
 | [js/sudoku-clock.js](js/sudoku-clock.js) | Tracks active Sudoku solving time, excluding paused or closed intervals, and supports restoring accumulated time. |

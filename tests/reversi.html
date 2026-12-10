@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8"><title>Reversi tests</title><script src="../js/reversi.js"></script><pre id="results">RUNNING</pre><iframe id="preview" src="../index.html" style="width:1100px;height:1100px;border:0" title="Arcade under test"></iframe>
+<script>
+'use strict';
+const engine=ReversiRules,lines=[];let failures=0;
+const check=(name,ok)=>{lines.push(`${ok?'PASS':'FAIL'} ${name}`);if(!ok)failures++;};
+const pause=(ms=80)=>new Promise(resolve=>setTimeout(resolve,ms));
+const frame=document.getElementById('preview');
+frame.addEventListener('load',async()=>{
+ const win=frame.contentWindow,keys=['little-arcade.reversi.v1','little-arcade.views','little-arcade.language'];
+ const original=keys.map(key=>win.localStorage.getItem(key));let doc=frame.contentDocument;
+ const save=()=>JSON.parse(win.localStorage.getItem(keys[0]));
+ const reload=async()=>{await new Promise(resolve=>{frame.addEventListener('load',resolve,{once:true});win.location.reload();});await pause();doc=frame.contentDocument;};
+ const seed=async(state)=>{win.location.hash='#/';await pause();win.localStorage.setItem(keys[0],JSON.stringify(state));await reload();win.location.hash='#/reversi';await pause();};
+ const press=key=>doc.querySelector('.play-topbar .back-link').dispatchEvent(new win.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+ try{
+  const initial=engine.initial();check('Black has the four standard opening moves',JSON.stringify(engine.moves(initial,1))==='[19,26,37,44]');
+  const first=engine.play(initial,19,1);check('A move places one disc and flips its bracketed opponent',first.board[19]===1&&first.board[27]===1&&engine.score(first.board).black===4&&engine.score(first.board).white===1&&first.turn===-1&&initial[19]===0);
+  check('Occupied and noncapturing moves are rejected',engine.play(initial,27,1)===null&&engine.play(initial,0,1)===null);
+  const rays=Array(64).fill(0);for(const [dy,dx]of [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]){rays[(3+dy)*8+3+dx]=-1;rays[(3+2*dy)*8+3+2*dx]=1;}
+  check('A move captures in all eight directions',engine.flips(rays,27,1).length===8);
+  const edge=Array(64).fill(0);edge[8]=-1;edge[9]=1;check('Captures cannot wrap across board edges',engine.flips(edge,7,1).length===0);
+  check('The game can finish before the board is full',engine.result([0,...Array(63).fill(1)]).over&&engine.result([0,...Array(63).fill(1)]).winner===1);
+  check('Equal final scores are a draw',engine.result(Array.from({length:64},(_,i)=>i%2?1:-1)).winner===0);
+  let sawPass=false;
+  for(let game=1;game<=30;game++){
+   let board=engine.initial(),turn=1,plies=0,randomSeed=game;
+   while(!engine.result(board).over&&plies<61){const legal=engine.moves(board,turn);randomSeed=(Math.imul(randomSeed,1664525)+1013904223)>>>0;const next=engine.play(board,legal[randomSeed%legal.length],turn);if(next.passed){sawPass=true;check(`Forced pass is legal in game ${game}`,!engine.moves(next.board,next.passed).length&&engine.moves(next.board,next.turn).length>0);}board=next.board;turn=next.turn;plies++;}
+   check(`Complete game ${game} ends with conserved disc count`,engine.result(board).over&&board.filter(Boolean).length===plies+4&&plies<=60);
+  }
+  check('Games exercise automatic forced passes',sawPass);
+  const corner=Array(64).fill(0);corner[1]=-1;corner[2]=1;check('Computer chooses a legal corner',engine.chooseMove(corner,1)===0);
+  check('Computer has no move in a terminal position',engine.chooseMove(Array(64).fill(1),-1)===null);
+  check('Corrupted saves are rejected',!engine.validState({board:[1],turn:1,mode:'computer',history:[]})&&!engine.validState({board:initial,turn:0,mode:'local',history:[]}));
+  await seed({board:initial,turn:1,mode:'local',history:[]});
+  check('Reversi renders 64 cells and four legal targets',doc.querySelectorAll('.reversi-cell').length===64&&doc.querySelectorAll('.reversi-cell.is-legal').length===4&&doc.querySelectorAll('.reversi-disc').length===4);
+  doc.querySelector('[data-cell="19"]').click();await pause();check('Local move flips and saves the position',save().board[27]===1&&save().turn===-1&&save().history.length===1);
+  await reload();check('Reload restores mode and undo history',save().mode==='local'&&doc.querySelectorAll('.reversi-disc').length===5&&save().history.length===1);
+  doc.querySelector('.unified-controls button').click();await pause();check('Undo restores the starting board',JSON.stringify(save().board)===JSON.stringify(initial)&&save().turn===1);
+  const cell=doc.querySelector('[data-cell="19"]');cell.focus();cell.dispatchEvent(new win.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));await pause();check('Arrow keys navigate board cells',doc.activeElement.dataset.cell==='20');
+  press('n');await pause();check('N opens restart confirmation and traps the board',!!doc.querySelector('.reversi-dialog')&&doc.querySelector('.reversi-board').inert);
+  press('Backspace');await pause();check('Backspace cancels without changing the board',!doc.querySelector('.reversi-dialog')&&save().history.length===0);
+  press('n');await pause();const select=doc.querySelector('.reversi-dialog select');select.value='computer';select.dispatchEvent(new win.Event('change',{bubbles:true}));await pause();press('Enter');await pause();
+  doc.querySelector('[data-cell="19"]').click();await pause(600);check('The computer responds with a legal move',save().history.length===2&&save().board.filter(Boolean).length===6);
+  doc.querySelector('.unified-controls button').click();await pause();check('Computer undo returns to the human turn before both moves',save().history.length===0&&save().turn===1&&JSON.stringify(save().board)===JSON.stringify(initial));
+  doc.querySelector('[data-cell="19"]').click();await pause(30);win.location.hash='#/';await pause(600);check('Computer work stops when returning to the menu',save().history.length===1);
+  check('Menu shows the seventh game and current scores',doc.querySelectorAll('.game-card').length===7&&doc.querySelector('[data-game="reversi"] dd').textContent==='4');
+  win.location.hash='#/reversi';await pause(600);check('Reopening resumes a pending computer turn',save().history.length===2);
+  for(const code of ['cs','en','de','es','ja','ar']){
+   doc.querySelector(`[data-language="${code}"]`).click();await pause();
+   check(`${code} translates all Reversi text`,Object.keys(win.ArcadeTranslations.en).filter(key=>key.startsWith('reversi.')).every(key=>typeof win.ArcadeTranslations[code][key]==='string'));
+   for(const width of [320,390,768,1440]){frame.style.width=width+'px';await pause();const rect=doc.querySelector('.reversi-board').getBoundingClientRect();check(`${code} fits at ${width}px`,doc.documentElement.scrollWidth<=win.innerWidth&&Math.abs(rect.width-rect.height)<2);}
+  }
+  for(const [width,height]of [[390,844],[844,390],[1440,900]]){
+   frame.style.width=width+'px';frame.style.height=height+'px';press('f');await pause(350);const rect=doc.querySelector('.reversi-board').getBoundingClientRect();check(`Fullscreen board fits ${width} by ${height}`,doc.getElementById('app').classList.contains('expanded-mode')&&rect.right<=win.innerWidth+1&&rect.bottom<=win.innerHeight+1&&Math.abs(rect.width-rect.height)<2);press('f');await pause(350);
+  }
+  await seed({board:Array(64).fill(1),turn:1,mode:'local',history:[]});check('Finished games show the result and a new-game dialog',!!doc.querySelector('.reversi-dialog')&&doc.querySelector('.reversi-dialog h2').textContent.includes(win.ArcadeTranslations[doc.documentElement.lang]['reversi.black']));
+ }catch(error){failures++;lines.push('FAIL '+error.stack);}
+ finally{win.location.hash='#/';await pause();keys.forEach((key,i)=>original[i]===null?win.localStorage.removeItem(key):win.localStorage.setItem(key,original[i]));document.getElementById('results').textContent=lines.join('\n')+'\nFailures: '+failures;}
+},{once:true});
+</script>

@@ -68,7 +68,7 @@
       'menu.intro': 'Pár minut pro sebe, jeden dobrý tah a radost z malé výhry.',
       'menu.invitation': 'Vyberte si hru a pojďte na to.',
       'menu.collection': 'Vyberte si svou výzvu',
-      'menu.count': '06 her · další na cestě',
+      'menu.count': '07 her · další na cestě',
       'card.caption': 'MALÉ TAHY. VELKÁ ČÍSLA.',
       'card.category': 'LOGICKÁ HRA',
       'card.duration': 'Na pár minut i hodin',
@@ -210,7 +210,7 @@
       'menu.intro': 'A moment to yourself, one good move and the joy of a small win.',
       'menu.invitation': 'Pick a game and give it a go.',
       'menu.collection': 'Choose your challenge',
-      'menu.count': '06 games · more on the way',
+      'menu.count': '07 games · more on the way',
       'card.caption': 'SMALL MOVES. BIG NUMBERS.',
       'card.category': 'PUZZLE GAME',
       'card.duration': 'For a few minutes or a few hours',
@@ -352,7 +352,7 @@
       'menu.intro': 'Ein Moment für dich, ein guter Zug und die Freude über einen kleinen Erfolg.',
       'menu.invitation': 'Such dir ein Spiel aus und leg los.',
       'menu.collection': 'Wähle deine Herausforderung',
-      'menu.count': '06 Spiele · weitere folgen',
+      'menu.count': '07 Spiele · weitere folgen',
       'card.caption': 'KLEINE ZÜGE. GROSSE ZAHLEN.',
       'card.category': 'DENKSPIEL',
       'card.duration': 'Für ein paar Minuten oder Stunden',
@@ -494,7 +494,7 @@
       'menu.intro': 'Un momento para ti, una buena jugada y la alegría de una pequeña victoria.',
       'menu.invitation': 'Elige un juego y empieza.',
       'menu.collection': 'Elige tu reto',
-      'menu.count': '06 juegos · pronto habrá más',
+      'menu.count': '07 juegos · pronto habrá más',
       'card.caption': 'PEQUEÑOS MOVIMIENTOS. GRANDES NÚMEROS.',
       'card.category': 'JUEGO DE LÓGICA',
       'card.duration': 'Para unos minutos o unas horas',
@@ -636,7 +636,7 @@
       'menu.intro': '自分だけの時間に、いい一手と小さな勝利の喜びを。',
       'menu.invitation': '好きなゲームを選んで、さあ始めよう。',
       'menu.collection': '挑戦するゲームを選ぼう',
-      'menu.count': 'ゲームは6つ · 今後も追加予定',
+      'menu.count': 'ゲームは7つ · 今後も追加予定',
       'card.caption': '小さな一手。大きな数字。',
       'card.category': 'パズルゲーム',
       'card.duration': '数分でも、じっくりでも',
@@ -778,7 +778,7 @@
       'menu.intro': 'لحظة لنفسك، وحركة موفقة، وفرحة بانتصار صغير.',
       'menu.invitation': 'اختر لعبة وابدأ الآن.',
       'menu.collection': 'اختر تحدّيك',
-      'menu.count': '٦ ألعاب · والمزيد قريبًا',
+      'menu.count': '٧ ألعاب · والمزيد قريبًا',
       'card.caption': 'حركات صغيرة. أرقام كبيرة.',
       'card.category': 'لعبة ألغاز',
       'card.duration': 'لبضع دقائق أو لساعات',
@@ -943,6 +943,20 @@
     ar:{'mahjong.setHelp':'تتطابق القطع العادية من النوع نفسه، ولا يزيد عدد كل نوع على أربع قطع في المجموعة. تظهر كل زهرة من الزهور الأربع المختلفة مرة واحدة، ويمكن مطابقة أي زهرتين. وينطبق ذلك على الفصول الأربعة، لكن لا تطابق زهرة مع فصل. تستخدم التخطيطات الصغيرة بعض القطع العادية وجميع القطع الخاصة الثماني. يمكن تغيير الرسومات دون فقدان التقدم. ينقل Tab التركيز، ويختار Enter أو المسافة. يفتح N لعبة جديدة (N مرة أخرى أو Enter للتأكيد، Escape أو Backspace للإلغاء)، ويبدل H المساعدة.','mahjong.legacyRules':'تستخدم هذه اللعبة المحفوظة المجموعة القديمة دون حد لعدد النسخ. ستستخدم اللعبة الجديدة المجموعة المصححة مع القطع الخاصة.'}
   };
   for (const [language, entries] of Object.entries(additions)) Object.assign(ArcadeTranslations[language], entries);
+})();
+
+/* Reversi interface copy is shared by the menu, board and dialogs. */
+(function () {
+  const keys=['description','goal','caption','mode','computer','local','black','white','board','cell','legal','empty','thinking','turn','pass','draw','winner','restartTitle','restartText','finalScore','viewBoard','helpTitle','rules','controls','tip'];
+  const entries={
+    cs:['Strategie v černé a bílé','Obklopte soupeřovy kameny a získejte převahu.','Každý kámen může změnit barvu','Soupeř','Proti počítači','Dva hráči','Černý','Bílý','Herní plocha Reversi','Řádek {row}, sloupec {column}: {value}','Platný tah','Prázdné pole','Počítač přemýšlí…','Na tahu: {player}','{player} nemá platný tah. Hraje znovu {next}.','Remíza!','Vítězí {player}!','Začít znovu?','Rozehraná partie bude nahrazena novou.','Černý {black} · Bílý {white}','Zobrazit desku','Jak hrát Reversi','Černý začíná. Položte kámen tak, abyste v přímé řadě vodorovně, svisle nebo diagonálně obklopili alespoň jeden soupeřův kámen mezi dvěma svými. Všechny obklopené kameny změní barvu. Nemá-li hráč platný tah, hraje soupeř. Partie končí, když nemůže táhnout ani jeden; vyhrává barva s více kameny.','Vyberte zvýrazněné pole myší nebo dotykem. Šipky přesouvají výběr, Enter nebo mezerník položí kámen. Proti počítači hrajete za černého. Zpět vrátí i odpověď počítače. Soupeře lze změnit po potvrzení nové hry. N: nová hra, další N nebo Enter potvrdí; Escape či Backspace zruší. F: fullscreen, H: nápověda.','Rohy nelze soupeři přebrat. Snažte se ovládnout je a ponechat soupeři co nejméně možností.'],
+    en:['Strategy in black and white','Outflank your opponent and take the lead.','Every disc can change sides','Opponent','Against computer','Two players','Black','White','Reversi board','Row {row}, column {column}: {value}','Legal move','Empty square','Computer is thinking…','Turn: {player}','{player} has no legal move. {next} plays again.','A draw!','{player} wins!','Start again?','A new game will replace your current progress.','Black {black} · White {white}','View board','How to play Reversi','Black moves first. Place a disc to trap at least one opponent disc between your discs in a straight horizontal, vertical or diagonal line. Every trapped disc flips. A player with no legal move passes automatically. The game ends when neither player can move; the color with more discs wins.','Choose a highlighted square with mouse or touch. Arrow keys move focus; Enter or Space places a disc. Against the computer you play Black. Undo also takes back the computer reply. Changing opponents requires a new-game confirmation. N: new game, N again or Enter confirms; Escape or Backspace cancels. F: fullscreen, H: help.','Corners cannot be flipped. Try to control them and limit your opponent’s available moves.'],
+    de:['Strategie in Schwarz und Weiß','Schließe gegnerische Steine ein und übernimm die Führung.','Jeder Stein kann die Seite wechseln','Gegner','Gegen Computer','Zwei Spieler','Schwarz','Weiß','Reversi-Spielfeld','Zeile {row}, Spalte {column}: {value}','Gültiger Zug','Leeres Feld','Der Computer denkt nach…','Am Zug: {player}','{player} hat keinen gültigen Zug. {next} spielt erneut.','Unentschieden!','{player} gewinnt!','Neu beginnen?','Eine neue Partie ersetzt den aktuellen Spielstand.','Schwarz {black} · Weiß {white}','Spielfeld ansehen','Reversi spielen','Schwarz beginnt. Setze einen Stein so, dass mindestens ein gegnerischer Stein waagerecht, senkrecht oder diagonal zwischen eigenen Steinen eingeschlossen wird. Alle eingeschlossenen Steine werden umgedreht. Ohne gültigen Zug setzt ein Spieler automatisch aus. Kann keiner mehr ziehen, gewinnt die Farbe mit mehr Steinen.','Wähle ein markiertes Feld mit Maus oder Touch. Pfeiltasten bewegen die Auswahl, Enter oder Leertaste setzt einen Stein. Gegen den Computer spielst du Schwarz. Rückgängig nimmt auch die Computerantwort zurück. Ein Gegnerwechsel erfordert eine neue Partie. N öffnet die Bestätigung, erneut N oder Enter bestätigt; Escape oder Rücktaste bricht ab. F: Vollbild, H: Hilfe.','Ecken können nicht umgedreht werden. Sichere sie und schränke die Zugmöglichkeiten des Gegners ein.'],
+    es:['Estrategia en blanco y negro','Encierra las fichas rivales y toma la delantera.','Cada ficha puede cambiar de bando','Rival','Contra el ordenador','Dos jugadores','Negras','Blancas','Tablero de Reversi','Fila {row}, columna {column}: {value}','Movimiento válido','Casilla vacía','El ordenador está pensando…','Turno: {player}','{player} no tiene movimientos válidos. {next} vuelve a jugar.','¡Empate!','¡Ganan las {player}!','¿Empezar de nuevo?','Una partida nueva sustituirá tu progreso actual.','Negras {black} · Blancas {white}','Ver tablero','Cómo jugar a Reversi','Empiezan las negras. Coloca una ficha para encerrar al menos una ficha rival entre fichas propias en línea horizontal, vertical o diagonal. Todas las fichas encerradas se voltean. Sin movimientos válidos, el turno pasa automáticamente. Cuando nadie puede mover, gana el color con más fichas.','Elige una casilla resaltada con ratón o toque. Las flechas mueven el foco y Enter o Espacio coloca una ficha. Contra el ordenador juegas con negras. Deshacer también revierte la respuesta del ordenador. Cambiar de rival requiere confirmar una partida nueva. N abre la confirmación, N otra vez o Enter confirma; Escape o Retroceso cancela. F: pantalla completa, H: ayuda.','Las esquinas no se pueden voltear. Intenta controlarlas y limitar los movimientos del rival.'],
+    ja:['白と黒の戦略','相手の石を挟んで優勢を目指しましょう。','どの石も色が変わる','対戦相手','コンピューター','2人で対戦','黒','白','リバーシの盤面','{row}行{column}列：{value}','置けるマス','空きマス','コンピューターが考えています…','{player}の番です','{player}は置けないためパスします。もう一度{next}の番です。','引き分け！','{player}の勝ち！','最初から始めますか？','現在の進行状況が新しいゲームに置き換わります。','黒 {black} · 白 {white}','盤面を見る','リバーシの遊び方','黒が先手です。縦・横・斜めの直線で相手の石を自分の石で1個以上挟めるマスに置きます。挟んだ石はすべて裏返ります。置けるマスがなければ自動的にパスします。両者とも置けなくなると終了し、石の多い色が勝ちます。','光っているマスをクリックまたはタップします。矢印キーで移動し、Enterかスペースで置きます。コンピューター戦では黒を担当します。元に戻すとコンピューターの応手も戻ります。対戦相手の変更には新しいゲームの確定が必要です。Nで確認を開き、再度NかEnterで確定、EscapeかBackspaceで取り消します。Fで全画面、Hでヘルプを切り替えます。','隅の石は裏返されません。隅を確保し、相手の置けるマスを減らしましょう。'],
+    ar:['استراتيجية بالأبيض والأسود','حاصر قطع الخصم وتقدم في النتيجة.','كل قطعة يمكن أن تغير لونها','الخصم','ضد الكمبيوتر','لاعبان','الأسود','الأبيض','لوحة ريفيرسي','الصف {row}، العمود {column}: {value}','حركة قانونية','خانة فارغة','الكمبيوتر يفكر…','الدور: {player}','لا توجد حركة قانونية لدى {player}. يلعب {next} مرة أخرى.','تعادل!','الفائز: {player}!','البدء من جديد؟','ستحل لعبة جديدة محل تقدمك الحالي.','الأسود {black} · الأبيض {white}','عرض اللوحة','طريقة لعب ريفيرسي','يبدأ الأسود. ضع قطعة لتحاصر قطعة واحدة على الأقل للخصم بين قطعك في خط أفقي أو عمودي أو قطري. تنقلب جميع القطع المحاصرة. إذا لم توجد حركة قانونية ينتقل الدور تلقائيًا. تنتهي اللعبة عندما لا يستطيع أي لاعب التحرك، ويفوز اللون صاحب القطع الأكثر.','اختر خانة مميزة بالفأرة أو اللمس. تحرك بالأسهم وضع قطعة باستخدام Enter أو المسافة. تلعب بالأسود ضد الكمبيوتر. يعيد التراجع أيضًا رد الكمبيوتر. يتطلب تغيير الخصم تأكيد لعبة جديدة. يفتح N التأكيد، ويؤكد N مجددًا أو Enter، ويلغي Escape أو Backspace. يبدل F ملء النافذة وH المساعدة.','لا يمكن قلب قطع الزوايا. حاول السيطرة عليها وتقليل الحركات المتاحة للخصم.']
+  };
+  for(const [language,values]of Object.entries(entries))keys.forEach((key,index)=>{ArcadeTranslations[language]['reversi.'+key]=values[index];});
 })();
 
 /* Kakuro board variants share the application's locale dictionaries. */
