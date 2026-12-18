@@ -4,7 +4,7 @@ Small games — Little Arcade
 
 [Czech version](README_CZ.md)
 
-A responsive single-page application with a game menu, **Sudoku**, and three independent 2048 variants: **2048 classic**, **2048 speedy**, and **2048 extended**. All share the same merging rules. Classic and speedy use 4 × 4 boards; speedy adds a time limit. Extended follows Classic with a larger 5 × 5 board and no timer. Each variant has its own saved game, best score, and undo history. The only external library is **Vue 3.5.45**, stored locally in `vendor/vue.global.prod.js`. No package manager, build step, router, or UI library is required. Using Vue without a build step and serving its distribution locally is supported by the [official documentation](https://vuejs.org/guide/quick-start#using-vue-from-cdn).
+A responsive single-page application with a game menu, **Sudoku**, and three independent 2048 variants: **2048 classic**, **2048 speedy**, and **2048 extended**. All share the same merging rules. Classic and speedy use 4 × 4 boards; speedy adds a time limit. Extended follows Classic with a larger 5 × 5 board and no timer. Each variant has its own saved game, best score, and undo history. The only external library is **Vue 3.5.47**, stored locally in `vendor/vue.global.prod.js`. No package manager, build step, router, or UI library is required. Using Vue without a build step and serving its distribution locally is supported by the [official documentation](https://vuejs.org/guide/quick-start#using-vue-from-cdn).
 
 ## Running the application
 

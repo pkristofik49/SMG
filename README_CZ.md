@@ -4,7 +4,7 @@ Small games — Malá herna
 
 [English version](README.md)
 
-Responzivní SPA s menu her, hrou **Sudoku** a třemi variantami 2048: **2048 classic**, **2048 speedy** a **2048 extended**. Všechny sdílejí pravidla slučování. Classic a speedy mají desku 4 × 4; speedy přidává časový limit. Extended vychází z Classic s větší deskou 5 × 5 a bez časového limitu. Varianty mají oddělené rozehrané partie, rekordy a historii kroku zpět. Jedinou externí knihovnou je požadované **Vue 3.5.45**, uložené lokálně v `vendor/vue.global.prod.js`. Žádný správce balíčků, build, router ani UI knihovna nejsou potřeba. Použití Vue bez buildu a s lokální distribucí podporuje [oficiální dokumentace](https://vuejs.org/guide/quick-start#using-vue-from-cdn).
+Responzivní SPA s menu her, hrou **Sudoku** a třemi variantami 2048: **2048 classic**, **2048 speedy** a **2048 extended**. Všechny sdílejí pravidla slučování. Classic a speedy mají desku 4 × 4; speedy přidává časový limit. Extended vychází z Classic s větší deskou 5 × 5 a bez časového limitu. Varianty mají oddělené rozehrané partie, rekordy a historii kroku zpět. Jedinou externí knihovnou je požadované **Vue 3.5.47**, uložené lokálně v `vendor/vue.global.prod.js`. Žádný správce balíčků, build, router ani UI knihovna nejsou potřeba. Použití Vue bez buildu a s lokální distribucí podporuje [oficiální dokumentace](https://vuejs.org/guide/quick-start#using-vue-from-cdn).
 
 ## Spuštění
 

@@ -38,4 +38,4 @@ Paths are relative to the project root. This inventory excludes `tests/`, any ot
 | [sw.js](sw.js) | Service worker: precaches the versioned application shell, serves cached assets offline, and removes obsolete caches belonging to this application. |
 | [themes.css](themes.css) | CSS variables and tile colors for the light, dark, green, red, and blue palettes. |
 | [vendor/LICENSE.vue](vendor/LICENSE.vue) | MIT license and copyright notice for the bundled Vue distribution. |
-| [vendor/vue.global.prod.js](vendor/vue.global.prod.js) | Locally bundled production build of Vue 3.5.45, used as the application's only external JavaScript dependency. |
+| [vendor/vue.global.prod.js](vendor/vue.global.prod.js) | Locally bundled production build of Vue 3.5.47, used as the application's only external JavaScript dependency. |
